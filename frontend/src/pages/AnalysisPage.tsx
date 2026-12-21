@@ -78,14 +78,23 @@ export default function AnalysisPage({ project: p }: { project: Project }) {
             <ol>
               {questions.map((q) => (
                 <li key={q.id}>
-                  <b>{q.priority} priority</b> · {q.text}
+                  <b>
+                    {q.id} · {q.priority} priority
+                  </b>{" "}
+                  · {q.text}
                 </li>
               ))}
             </ol>
           </details>
         </div>
         <div className="cards">
-          {!visible.length && <p>No requirements in this view.</p>}
+          {!visible.length && (
+            <p>
+              {p.requirements.length
+                ? "No requirements in this view."
+                : "No requirements found. Reset and try a more specific request."}
+            </p>
+          )}
           {visible.map((item) => (
             <RequirementCard
               key={item.id}

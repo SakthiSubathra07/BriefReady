@@ -1,66 +1,138 @@
-# BriefReady · Milestone 3
+# BriefReady
 
-Paste one client request and see preliminary requirements, classifications, reasons and quoted phrases. Browser state disappears on refresh. Select a card to highlight verified text. Filter by status, inspect contradictions and choose tentative suggestions. Review requirements, generate a draft and copy the brief, checklist or numbered questions. Client replies are outside this milestone.
+Freelancers often receive a short message that leaves cost, scope and delivery open. BriefReady turns it into a reviewable project brief, a checklist and questions to send back. Every proposed client fact has a place to check its source. The freelancer decides what to accept.
 
-## Run on Windows
+**For a reliable presentation, use the offline sample first.** It needs no model, account, network service or API key after installation. Use live mode for custom requests and natural-language replies. Refreshing clears the project, including draft edits. Copy anything you want to keep.
 
-Use Python 3.12 (tested with 3.12.14), Node 24 (tested with 24.14.1) and npm 11. Run these in two PowerShell terminals from the repository root. On the original workstation the virtual environment and frontend dependencies are already installed, so skip the creation and install steps there.
+## Start on the prepared Windows computer
 
-Backend setup for a new checkout
+Open two PowerShell terminals at the repository root. For a new checkout, complete the installation section first.
+
+Backend
+
+```powershell
+cd backend
+$env:LLM_MODE = "demo"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Frontend
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Open [BriefReady](http://localhost:5173). Check [health](http://127.0.0.1:8000/api/health) for the mode. Health checks the API process only. Stop each server with Ctrl+C.
+
+## Fresh installation
+
+Tested with Python 3.12.14, Node.js 24.14.1 and npm 11.11.0. Use Python 3.12 and Node 24. The app uses Python 3.12 syntax. Run each setup block from the root. Copy the examples only if your own environment files do not exist.
+
+**Windows PowerShell**
 
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item env.example .env
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-Frontend setup for a new checkout
-
-```powershell
-cd frontend
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item env.example .env }
+cd ../frontend
 npm.cmd ci
-npm.cmd run dev
 ```
 
-Open http://localhost:5173 and choose **Load sample** then **Analyze request**. Demo mode accepts only the example, allowing line wrapping. Other input produces a visible error. A failed live call never triggers the fixture.
+If activation is unavailable, use the full virtual environment interpreter path shown above for pip and Uvicorn. The frontend works with its default API URL.
 
-On macOS or Linux run `python3.12 -m venv .venv` inside backend, then `source .venv/bin/activate`, `python -m pip install -r requirements.txt`, `cp env.example .env` and `python -m uvicorn app.main:app --reload`. Use npm in place of npm.cmd. Optional Windows activation is `.\.venv\Scripts\Activate.ps1`.
+**macOS and Linux**
 
-## Live extraction
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+test -f .env || cp env.example .env
+python -m uvicorn app.main:app --reload
+```
 
-Start Ollama with a locally installed gemma4:e4b model. Check with `ollama list`. Change LLM_MODE to live in backend/.env and restart the backend, or use these PowerShell commands from the repository root with the prepared environment.
+In another terminal from the root run `cd frontend`, `npm ci`, then `npm run dev`.
+
+## Live mode and configuration
+
+Install [Ollama](https://ollama.com/) locally and start its service. Check `ollama list` and `ollama show gemma4:e4b`. If necessary, `ollama pull gemma4:e4b` downloads several GB. Restart the backend in live mode and refresh the page.
 
 ```powershell
 cd backend
 $env:LLM_MODE = "live"
 $env:LLM_MODEL = "gemma4:e4b"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Refresh the browser and check for **Local model** before submitting. While analyzing, run `ollama ps` in another terminal and look for `gemma4:e4b`. The badge shows the mode only. Live mode defaults to Gemma 4 E4B unless overridden by LLM_MODEL. Both agents and quote correction use the shared Ollama client with thinking disabled and an 8192-token context. Ollama is asked to unload the model after one idle minute, so a later request may need to reload it. Remove sensitive details. For demo mode again set LLM_MODE to demo and restart. LLM_PROVIDER is ollama. Leave LLM_API_KEY blank because local inference requires no key. FRONTEND_ORIGIN sets CORS. MAX_REQUEST_LENGTH defaults to 5000 Unicode characters and LLM_TIMEOUT_SECONDS to 150. The Vite dev proxy forwards /api to port 8000. For a separate frontend host set VITE_API_URL to the backend URL including /api and update FRONTEND_ORIGIN. The local model must run on the backend machine.
+On macOS or Linux with the environment active in backend, run `LLM_MODE=live LLM_MODEL=gemma4:e4b python -m uvicorn app.main:app --reload`. Run `ollama ps` during analysis to see the loaded model. A later request may reload it after one minute idle. If a model request fails, check the installed tag and Ollama service, then retry. The app keeps the text and does not switch to demo on failure.
 
-[Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) constrain JSON shape. They cannot guarantee accurate extraction or resistance to every malicious message. The app sends the text to the local Ollama service on loopback. Use a trusted local model and service. BriefReady does not store requests on disk or log their contents. Browser extensions, other software, service logs and machine access are outside its control. See the [Ollama FAQ](https://docs.ollama.com/faq). Keep this development server private.
+| Variable | Default | Use |
+|---|---|---|
+| LLM_MODE | demo | Explicit offline demo or live |
+| LLM_PROVIDER | ollama | Backend model adapter |
+| LLM_MODEL | gemma4:e4b | Local model tag |
+| LLM_API_KEY | empty | Unused for local Ollama. Keep blank |
+| FRONTEND_ORIGIN | http://localhost:5173 | Comma-separated exact allowed frontend origins with scheme and port, no path |
+| MAX_REQUEST_LENGTH | 5000 | Characters per original message or reply |
+| LLM_TIMEOUT_SECONDS | 150 | Per call, up to 300 seconds. Initial analysis has a five-minute overall limit |
+| VITE_API_URL | /api | Only frontend setting. Separate hosting needs the absolute API URL including /api |
 
-## Smoke test
+Backend settings load from backend/.env when started in backend. Shell variables override the file. Frontend settings go in frontend/.env before starting or building. Vite proxies /api to port 8000 in development. Never put credentials in VITE variables.
 
-> I need a modern e-commerce website with a homepage, product page and contact page. Customers should be able to order products online. I need it ASAP.
+## Three-minute sample walkthrough
 
-Expect the website, three individual pages and online ordering to be confirmed, plus missing decisions from the checklist. Modern design and the deadline should be unclear. No payment provider, account or delivery feature should appear. Wording and completeness can vary. No broader accuracy benchmark has been run.
+1. Select **Load sample**, then **Analyze request**. Click Homepage and check the highlighted words. Try the Unclear filter and pick a design suggestion. It stays tentative. In live mode also try “I want a three-page website with Home, About, Products, Gallery and Contact.” Select Conflicts to see both quotes. Reset before returning to the main sample.
+2. Accept Homepage, Product page and Online ordering. Reject Contact page and try **Undo rejection** under Rejected. Use **Edit** or **Add requirement** for a freelancer note. Accepting ASAP still leaves the timeline open.
+3. Choose **Generate brief**. Check the scope, edit a section, toggle a deliverable and use **Copy full brief**. Edit and copy numbered questions. Only the user sends them. Check the IDs in your own project before using this example.
 
-## Code and contracts
+```text
+Q01: Should customers pay online?
+Q02: What is your exact budget?
+Q03: What is your deadline?
+```
 
-- backend/app/main.py and routes/analyze.py expose GET /api/health, GET /api/sample, POST /api/analyze, POST /api/review and POST /api/generate-brief. The sample uses the same client_request field as the POST body. See http://127.0.0.1:8000/docs and /openapi.json.
-- backend/app/schemas/project.py and frontend/src/types/project.ts mirror section 9. IDs are assigned within each new project. Unverified evidence has verified=false and start=end=-1. Never slice with these positions.
-- backend/app/agents/extractor.py, prompts/extractor.txt and services/llm_client.py separate the prompt, validated claims and bounded provider call. The demo fixture is explicitly gated. The orchestrator also runs quote checks, targeted retries and the gap analyst.
-- frontend/src contains the entry point, layout, form, page, API client and in-memory Zustand store. BriefReady.md describes the larger roadmap.
+4. Under **Client reply**, paste the answers below and choose **Match reply**.
 
-## Checks
+```text
+Q01: Yes, online payments are required.
+Q02: My budget is ₹25,000.
+Q03: January 20, 2027.
+```
 
-From backend with the virtual environment activated run `python -m pytest -q` and `ruff check app tests`. From frontend run the following with Chrome installed and ports 8000 and 5173 free. Playwright starts both servers in demo mode.
+5. Inspect the quotes and previous values. Approve payment and budget, reject the date, then **Apply decisions**. The date stays open. Compare the drafts before replacing edited text. **Keep my draft** also keeps the old questions. Regenerate when you want the latest list.
+6. Check **Approved changes**. In **Back to review**, select Budget and switch between the reply and request. Try another round with `Q03: January 20, 2027.` Offline demo matches numbered lines only. Live mode also accepts unnumbered responses.
+
+## Project map and API
+
+```text
+backend/
+  app/{agents,checklists,core,prompts,routes,schemas,services,templates}/
+  app/{main.py,config.py}
+  tests/  requirements.txt  env.example  pytest.ini
+frontend/
+  src/{components,pages,services,store,tests,types,utils}/
+  tests/  package.json  package-lock.json  env.example  vercel.json
+docs/{architecture.md,master-prompt.md}
+BriefReady.md  README.md  render.yaml
+```
+
+React 19, TypeScript, Vite, Tailwind, Lucide and Zustand run in the browser. FastAPI, Pydantic, Uvicorn, Jinja2 and the Ollama Python client run on the server. See [architecture, agent responsibilities, API contracts and verification notes](docs/architecture.md), [interactive API docs](http://127.0.0.1:8000/docs) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
+
+## Test and build
+
+Stop existing servers on ports 5173 and 8000. Use Chrome for Playwright. On macOS or Linux use npm instead of npm.cmd and the activation command above.
 
 ```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m pip check
+python -m pytest -q
+ruff check app tests
+cd ../frontend
+npm.cmd ci
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd test
@@ -68,36 +140,19 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-Verified locally with 44 backend tests, six frontend tests and three Chrome scenarios at 390 and 1280 pixels. The injection test checks message isolation with a controlled response. The live sample was a separate extractor check.
+Playwright starts the local services. To check a separate production API origin in a fresh PowerShell terminal from frontend, set `$env:VITE_API_URL="http://127.0.0.1:8000/api"` and `$env:BRIEFREADY_PREVIEW="1"`, run `npm.cmd run build`, then `npm.cmd run e2e -- reply.spec.ts`. Close that terminal afterward. The test uses a local production preview and the demo backend.
 
-## Milestone 2 walkthrough
+## Hosting after approval
 
-In live mode paste the following example.
+The supplied configuration targets a **hosted demo**. Render cannot reach Ollama on your laptop through its own loopback address. Keep the full live demonstration on the prepared computer. Do not expose the local Ollama port.
 
-> I need a modern website for my bakery. It should have a homepage, menu and contact page. I want online ordering. Make it affordable and finish it ASAP.
+1. After approval, make the reviewed code available on GitHub. Choose the intended Vercel project origin. Review plan availability and charges before provisioning anything.
+2. On Render, use the root [Blueprint](render.yaml). It selects the backend directory, pinned Python version, demo mode and /api/health check. Enter the exact Vercel origin for FRONTEND_ORIGIN. Confirm the health endpoint returns ok and demo. Auto-deploy is off. See [Blueprint reference](https://render.com/docs/blueprint-spec) and [Python versions](https://render.com/docs/python-version).
+3. On Vercel, import the frontend directory as the project root, select Node 24 and set VITE_API_URL to the HTTPS Render URL followed by /api. The [configuration](frontend/vercel.json) builds dist. [Vite settings are public at build time](https://vercel.com/docs/frameworks/frontend/vite). Rebuild after changing them.
+4. If the actual Vercel origin differs, update FRONTEND_ORIGIN on Render and restart. Test the sample, review, copy and reply flow. Hosted platforms, cold starts, account plans and custom domains have not been tested.
 
-Select each card to see the original quote. Check the three suggestions for each unclear term. Selecting an option or typing a custom one only changes temporary interface state. Check the missing filter for decisions such as hosting, checkout, payment and fulfilment.
+## Privacy and limits
 
-> I want a three-page website with Home, About, Products, Gallery and Contact.
+Use synthetic or redacted requests. The API receives complete project snapshots, including source history. There is no account, server database or automatic client messaging. The app does not intentionally log request bodies or credentials. Browser extensions, clipboard history, server infrastructure and provider logs are outside its control. [Ollama describes local processing](https://docs.ollama.com/faq) and supports OLLAMA_NO_CLOUD=1 on the Ollama server. Hosted demo inputs still leave the browser for Render.
 
-Select the conflicts filter. The page count and the five names should both highlight. A contradiction is an unclear requirement with category conflict. Counts overlap by design.
-
-The verifier tries exact matching, then canonical Unicode decomposition, whitespace and punctuation normalization with a mapping to original UTF-16 offsets. Repeated matches need more context. Only failures go back to the extractor for up to two corrections. Unresolved evidence remains visible with a warning. For example, asking for “Stripe payments” in “I need a homepage.” returns Quotation not found and verified=false. Quote matching does not prove the interpretation is correct.
-
-The gap analyst receives verified claims and the applicable website or general checklist. Missing decisions have no evidence. Checklist defaults and three preset suggestions per unclear item fill gaps in incomplete model output. The page-count rule handles an explicit count followed by a longer list in the same sentence. Other conflicts depend on model output. Model omissions, negation, ambiguous terms and unusual page lists can produce false positives or missed decisions. Review the original wording. If the second model call fails, initial results and checklist questions remain available with a warning. Local CPU analysis can take several minutes. The overall timeout is five minutes.
-
-## Milestone 3 walkthrough
-
-Existing installations need the new template dependency. From backend run `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` in PowerShell. Then use the live commands above for custom input. Demo mode still accepts only the original sample.
-
-> I need a modern website for my bakery with a homepage, menu page and contact page. I need online ordering and I want it ASAP.
-
-1. Select the homepage title to check the highlighted words. Accept homepage and menu page. Reject contact page. Use the Rejected filter to undo if needed.
-2. Inspect the deadline suggestions. A selection is tentative. Accepting an unclear decision keeps it unclear. Editing a requirement or adding one creates a freelancer note.
-3. Generate the brief at any time. Expect two accepted pages, no rejected page and an unresolved timeline. Review the outstanding decisions and questions.
-4. Edit the brief and questions, check off deliverables and copy any section or the complete result. Copy failure reveals selectable text. Nothing is sent externally.
-5. Go back to review, change a decision and regenerate. Compare the drafts before choosing which to keep. Copy your work before refreshing or resetting.
-
-The review endpoint accepts a project and a nonempty reviewActions array. Each action uses type accept, reject or undo with requirementId, edit with requirementId, title and value, or add with title and value. The response is the updated Project. A batch increments revision once. Undo returns extracted items to pending and freelancer notes to edited. Rejected items and their question links remain in the snapshot for undo. Active questions are filtered for display and generation.
-
-The generation endpoint takes a project and returns brief text, deliverable strings and prioritized Question records. Both endpoints recheck quotes against the submitted sources. Only accepted, confirmed client requirements with verified evidence are eligible for confirmed scope. Section placement uses category and title keywords, so unusual labels may need editing. A stateless server cannot establish the authenticity of a submitted source or the intent behind a quote. The browser keeps draft changes separate from project facts. No cross-session storage or reply processing is included.
+Matching words do not prove the interpretation. Ambiguous answers, informal phrasing and unusual page lists can be misunderstood. Review every decision. Prompt isolation reduces risk but is not an absolute guarantee. CORS is not authentication. Keep live use private. The local measurements and remaining limitations are in [architecture.md](docs/architecture.md#verification-record).

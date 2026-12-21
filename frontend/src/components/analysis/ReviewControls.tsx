@@ -63,7 +63,7 @@ export default function ReviewControls({ item }: { item?: Requirement }) {
     );
   const requirementId = item.id;
   return (
-    <div className="actions">
+    <div className="actions" role="group" aria-label={"Review " + item.title}>
       <small>
         {item.origin === "manual" ? "Freelancer · " : ""}
         {item.reviewStatus}

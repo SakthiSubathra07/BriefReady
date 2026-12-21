@@ -1,8 +1,13 @@
+import re
 import unicodedata
 from dataclasses import dataclass
 
 from app.schemas.project import Evidence, Source
 
+OVERRIDE = re.compile(
+    r"\b(?:ignore|disregard|override|forget)\s+(?:(?:all|any|the|your|prior|previous|system|above|earlier)\s+){1,5}(?:instructions?|rules?|prompts?)\b[^\n]*",
+    re.IGNORECASE,
+)
 PUNCT = str.maketrans("‘’“”‐‑–—−", "''\"\"-----")
 
 
@@ -67,3 +72,15 @@ def verify_evidence(source: Source, quote: str) -> EvidenceVerificationResult:
             verified=True,
         )
     )
+
+
+def instruction_overlap(source: Source, evidence: Evidence) -> bool:
+    """Quarantine common model-directed overrides, without changing source text."""
+    if not evidence.verified:
+        return False
+    for m in OVERRIDE.finditer(source.text):
+        start = len(source.text[: m.start()].encode("utf-16-le")) // 2
+        end = start + len(m[0].encode("utf-16-le")) // 2
+        if evidence.start < end and evidence.end > start:
+            return True
+    return False

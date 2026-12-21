@@ -35,8 +35,9 @@ export default function RequestInput() {
         onSubmit={(e) => {
           e.preventDefault();
           if (server && text.trim() && !tooLong)
-            void run("Extracting requirements…", async () =>
-              set({ project: await api.analyze(text) }),
+            void run(
+              "Extracting requirements and checking evidence…",
+              async () => set({ project: await api.analyze(text) }),
             );
         }}
       >
@@ -79,6 +80,7 @@ export default function RequestInput() {
           </small>
           <button
             className="primary"
+            aria-label={busy || "Analyze request"}
             disabled={!server || !!busy || !text.trim() || tooLong}
           >
             {busy ? (
@@ -93,9 +95,9 @@ export default function RequestInput() {
         <div id="notice">
           <Info />
           {server?.mode === "demo"
-            ? "Offline demo uses the sample request only. No model call is made."
+            ? "Demo accepts only the sample. The server receives your text. No model call is made."
             : server
-              ? "Analysis sends this text to the backend’s local Ollama service. Remove sensitive details first."
+              ? "Analysis sends this text to the backend’s local Ollama service. Remove sensitive details. Analysis can take several minutes."
               : "Waiting for the backend."}
         </div>
       </form>

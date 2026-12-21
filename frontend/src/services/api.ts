@@ -4,22 +4,27 @@ import type {
   Project,
   ReviewAction,
   BriefResult,
+  ReplyResult,
+  UpdateResult,
   Analysis,
   ErrorResponse,
 } from "../types/project";
 async function call<T>(path: string, body?: object) {
   let response: Response;
   try {
-    response = await fetch((import.meta.env.VITE_API_URL || "/api") + path, {
-      signal: AbortSignal.timeout(body ? 310000 : 8000),
-      ...(body
-        ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        : {}),
-    });
+    response = await fetch(
+      (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "") + path,
+      {
+        signal: AbortSignal.timeout(body ? 310000 : 8000),
+        ...(body
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }
+          : {}),
+      },
+    );
   } catch {
     throw Error("Could not reach BriefReady. Check the backend and retry.");
   }
@@ -51,4 +56,19 @@ export async function review(project: Project, action: ReviewAction) {
 }
 export async function generate(project: Project) {
   return (await call<BriefResult>("/generate-brief", { project })).data;
+}
+
+export async function processReply(project: Project, replyText: string) {
+  return (await call<ReplyResult>("/process-reply", { project, replyText }))
+    .data;
+}
+export async function applyUpdates(project: Project, approvedIds: string[]) {
+  return (
+    await call<UpdateResult>("/apply-updates", {
+      project,
+      proposals: project.pendingUpdates,
+      approvedIds,
+      baseRevision: project.revision,
+    })
+  ).data;
 }

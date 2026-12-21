@@ -19,17 +19,17 @@ export default function OriginalRequest({
     if (box && mark) box.scrollTop = mark.offsetTop - box.clientHeight / 3;
   }, [id, evidence]);
   return (
-    <aside ref={panel}>
-      <h3>Original request</h3>
+    <aside ref={panel} aria-label="Evidence viewer" aria-live="polite">
+      <h3>{source.type === "reply" ? "Client reply" : "Original request"}</h3>
       {sources.length > 1 && (
         <select
           aria-label="Source"
           value={id}
           onChange={(e) => setId(e.target.value)}
         >
-          {sources.map((s) => (
+          {sources.map((s, i) => (
             <option key={s.id} value={s.id}>
-              {s.type} · {s.id}
+              {s.type === "reply" ? "Reply " + i : "Original request"}
             </option>
           ))}
         </select>

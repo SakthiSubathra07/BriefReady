@@ -26,6 +26,27 @@ def line(text):
 def describe(r):
     title = line(r.title)
     value = line(r.value or "")
+    if r.origin == "request":
+        # Verified text takes precedence over unsupported model paraphrases.
+        quotes = [line(e.quote) for e in r.evidence]
+        # Keep the requested project noun when one quotation bundles vague modifiers.
+        for quote in quotes:
+            if re.search(r"\b(modern|cheap|affordable|asap)\b", quote, re.IGNORECASE):
+                noun = re.search(
+                    r"\b(?:e-commerce website|website|mobile app|logo|landing page)\b",
+                    quote,
+                    re.IGNORECASE,
+                )
+                if noun:
+                    return noun[0]
+        if not any(
+            title.casefold() in quote.casefold()
+            and value.casefold() in quote.casefold()
+            for quote in quotes
+        ):
+            return " / ".join(quotes)
+    if r.origin == "reply" and r.category == "content" and len(r.evidence) > 1:
+        value = " ".join(line(e.quote) for e in reversed(r.evidence))
     return (
         title
         if not value or title.casefold() == value.casefold()

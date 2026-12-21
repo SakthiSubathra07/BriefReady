@@ -1,10 +1,20 @@
+import { useEffect } from "react";
 import RequestInput from "../components/request/RequestInput";
 import { useProject, submit, reset } from "../store/projectStore";
 import AnalysisPage from "./AnalysisPage";
 import BriefPage from "./BriefPage";
 import ReviewControls from "../components/analysis/ReviewControls";
 export default function HomePage() {
-  const { project, busy, error, draft, showBrief, preview } = useProject();
+  const { project, busy, error, draft, showBrief, preview, reply } =
+    useProject();
+  useEffect(() => {
+    if (project) {
+      document.querySelector("main")?.scrollIntoView?.({ block: "start" });
+      document
+        .querySelector<HTMLElement>("#workspace-start")
+        ?.focus({ preventScroll: true });
+    }
+  }, [project?.projectId, showBrief, !!preview]);
   return (
     <>
       {!project ? (
@@ -20,11 +30,23 @@ export default function HomePage() {
         </>
       ) : (
         <>
-          <div className="workspaceBar">
+          <div
+            className="workspaceBar"
+            id="workspace-start"
+            tabIndex={-1}
+            role="region"
+            aria-label={
+              preview
+                ? "Compare drafts"
+                : showBrief
+                  ? "Brief workspace"
+                  : "Review requirements"
+            }
+          >
             <div className="actions">
               {showBrief ? (
                 <button
-                  disabled={!!busy || !!preview}
+                  disabled={!!busy || !!preview || !!reply}
                   onClick={() => useProject.setState({ showBrief: false })}
                 >
                   Back to review
@@ -33,6 +55,7 @@ export default function HomePage() {
                 <>
                   {draft && (
                     <button
+                      disabled={!!busy}
                       onClick={() => useProject.setState({ showBrief: true })}
                     >
                       Open draft
@@ -45,7 +68,7 @@ export default function HomePage() {
               </button>
               <button
                 className="primary"
-                disabled={!!busy || !!preview}
+                disabled={!!busy || !!preview || !!reply}
                 onClick={() => submit()}
               >
                 {draft ? "Regenerate brief" : "Generate brief"}

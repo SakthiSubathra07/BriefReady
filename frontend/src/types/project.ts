@@ -98,3 +98,14 @@ export interface BriefResult {
   deliverables: string[];
   questions: Question[];
 }
+
+export interface ReplyResult {
+  source: Source;
+  proposals: ProposedUpdate[];
+  unmatchedAnswers: string[];
+  warnings: string[];
+}
+export interface UpdateResult extends BriefResult {
+  project: Project;
+  changeLog: ChangeRecord[];
+}

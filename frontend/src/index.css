@@ -462,3 +462,144 @@ main:has(.draft) {
     gap: 5px;
   }
 }
+
+.reply .workspace {
+  margin: 16px 0;
+}
+.reply fieldset {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.reply article {
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+.reply .actions button[aria-pressed="true"] {
+  background: #244893;
+  color: white;
+}
+.reply .workspace > div:last-child {
+  width: 100%;
+}
+.reply textarea {
+  min-height: 116px;
+}
+.reply p,
+.draft details {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.reply aside {
+  scroll-margin-top: 145px;
+}
+
+/* Keep keyboard focus clear of the sticky toolbar. */
+html {
+  scroll-padding-top: 145px;
+}
+button,
+input,
+textarea,
+select,
+fieldset,
+.actions,
+.row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+button,
+label,
+summary,
+legend {
+  overflow-wrap: anywhere;
+}
+button,
+summary {
+  min-height: 34px;
+}
+textarea::placeholder,
+input::placeholder {
+  color: #58677e;
+}
+.workspace > div:first-child > aside {
+  position: static;
+}
+.draft .reply fieldset {
+  width: 100%;
+}
+.reply .comparison > div {
+  padding: 12px;
+}
+.reply .comparison > div:last-child {
+  background: #eef4ff;
+}
+.draft .reply article {
+  padding: 16px;
+}
+@media (max-width: 760px) {
+  html {
+    scroll-padding-top: 176px;
+  }
+  .workspaceBar {
+    padding: 4px 0;
+  }
+  .workspaceBar .actions {
+    margin: 5px 0;
+  }
+  .workspaceBar small {
+    font-size: 12px;
+  }
+  .draft .reply {
+    padding: 12px;
+  }
+  .reply .workspace > div:first-child {
+    display: block;
+    width: 100%;
+    position: static;
+  }
+  .reply .workspace {
+    gap: 4px;
+  }
+  .draft section,
+  .reviewForm,
+  article {
+    padding: 14px;
+  }
+  .reply aside {
+    scroll-margin-top: 12px;
+  }
+  .original {
+    max-height: 40vh;
+  }
+  .actions button,
+  fieldset button {
+    min-height: 42px;
+  }
+  nav {
+    gap: 4px;
+  }
+  nav small {
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 380px) {
+  strong {
+    font-size: 18px;
+  }
+  nav small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 510px) {
+  .workspaceBar,
+  .workspace > div:first-child {
+    position: static;
+    max-height: none;
+  }
+  html {
+    scroll-padding-top: 8px;
+  }
+}

@@ -1,5 +1,10 @@
 import { create } from "zustand";
-import type { Project, ReviewAction, BriefResult } from "../types/project";
+import type {
+  Project,
+  ReviewAction,
+  BriefResult,
+  ReplyResult,
+} from "../types/project";
 import * as api from "../services/api";
 export interface Draft extends BriefResult {
   revision: number;
@@ -16,6 +21,8 @@ export const useProject = create<{
   draft?: Draft;
   preview?: Draft;
   showBrief?: boolean;
+  reply?: ReplyResult;
+  replyText?: string;
 }>(() => ({ text: "", choices: {} }));
 const set = useProject.setState;
 export function reset() {
@@ -27,6 +34,8 @@ export function reset() {
   )
     set({
       text: "",
+      reply: undefined,
+      replyText: "",
       project: undefined,
       draft: undefined,
       preview: undefined,
@@ -50,13 +59,7 @@ export async function submit(action?: ReviewAction) {
       set({ project: updated, choices });
     } else {
       const result = await api.generate(project);
-      const next: Draft = {
-        ...result,
-        brief: result.brief.split("\n## Deliverables checklist\n")[0].trimEnd(),
-        revision: project.revision,
-        dirty: false,
-        checked: result.deliverables.map(() => false),
-      };
+      const next = makeDraft(result, project.revision);
       set(
         draft
           ? { preview: next, showBrief: true }
@@ -77,4 +80,70 @@ export async function submit(action?: ReviewAction) {
 export function updateDraft(change: Partial<Draft>) {
   const { draft } = useProject.getState();
   if (draft) set({ draft: { ...draft, ...change, dirty: true } });
+}
+
+function makeDraft(result: BriefResult, revision: number): Draft {
+  return {
+    questions: result.questions,
+    deliverables: result.deliverables,
+    brief: result.brief.split("\n## Deliverables checklist\n")[0].trimEnd(),
+    revision,
+    dirty: false,
+    checked: result.deliverables.map(() => false),
+  };
+}
+
+export async function processReply() {
+  const { project, replyText, busy, draft } = useProject.getState();
+  if (!project || !replyText || busy) return;
+  set({ busy: "Matching answers and verifying quotes…", error: undefined });
+  try {
+    const questions = project.questions.map((q) => ({
+      ...q,
+      text: draft?.questions.find((x) => x.id === q.id)?.text.trim() || q.text,
+    }));
+    const reply = await api.processReply({ ...project, questions }, replyText);
+    set({ reply });
+  } catch (e) {
+    set({ error: e instanceof Error ? e.message : "Could not match reply." });
+  } finally {
+    set({ busy: undefined });
+  }
+}
+export async function applyReply(approvedIds: string[]) {
+  const { project, busy, reply } = useProject.getState();
+  if (!project || busy || !reply) return;
+  set({ busy: "Applying decisions…", error: undefined });
+  try {
+    const result = await api.applyUpdates(
+      {
+        ...project,
+        sources: [...project.sources, reply.source],
+        pendingUpdates: reply.proposals,
+      },
+      approvedIds,
+    );
+    const { draft, choices } = useProject.getState();
+    const next = makeDraft(result, result.project.revision);
+    const remaining = { ...choices };
+    for (const u of reply.proposals)
+      if (approvedIds.includes(u.id)) delete remaining[u.requirementId];
+    set({
+      project: result.project,
+      choices: remaining,
+      reply: undefined,
+      replyText: "",
+      ...(approvedIds.length
+        ? draft?.dirty
+          ? { preview: next }
+          : { draft: next }
+        : {}),
+    });
+  } catch (e) {
+    set({
+      error: e instanceof Error ? e.message : "Updates failed. Try again.",
+    });
+  } finally {
+    set({ busy: undefined });
+  }
 }

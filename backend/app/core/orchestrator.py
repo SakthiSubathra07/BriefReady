@@ -1,5 +1,6 @@
 import asyncio
 import re
+from datetime import UTC, datetime
 from enum import Enum, auto
 from uuid import uuid4
 
@@ -11,11 +12,22 @@ from app.agents.gap_analyst import (
     checklist,
     options_for,
 )
+from app.agents.reply_matcher import incomplete, lines, match_reply
 from app.config import settings
+from app.core.brief_builder import build_brief
 from app.core.pages import page_conflict
-from app.core.state_validator import validate_state
-from app.core.verifier import verify_evidence
-from app.schemas.project import Analysis, Project, Question, Requirement, Source
+from app.core.state_validator import snapshot, validate_batch, validate_state
+from app.core.verifier import instruction_overlap, verify_evidence
+from app.schemas.project import (
+    Analysis,
+    ChangeRecord,
+    Project,
+    ProposedUpdate,
+    Question,
+    Requirement,
+    Source,
+)
+from app.schemas.replies import ReplyResult, UpdateResult
 from app.services.llm_client import Failure
 
 
@@ -208,8 +220,9 @@ class Pipeline:
                     r.status == "confirmed"
                     and r.evidence
                     and any(
-                        e.quote.casefold() in r.evidence[0].quote.casefold()
-                        or (not mismatch and r.evidence[0].quote in e.quote)
+                        r.evidence[0].verified
+                        and e.start < r.evidence[0].end
+                        and r.evidence[0].start < e.end
                         for e in evidence
                     )
                 ):
@@ -303,6 +316,13 @@ class Pipeline:
         result = await extract(text)
         await self.verify(result.requirements)
         self.ensure_vague_terms()
+        for r in self.items:
+            if instruction_overlap(self.source, r.evidence[0]):
+                r.status = "unclear"
+                r.reason = (
+                    "Possible instruction to the model. Check the source manually."
+                )
+                self.warnings.append(f"{r.id} needs manual review.")
         self.stage = Stage.GAPS
         checks = checklist(result.projectType, text, self.resolved)
         verified = [r for r in self.items if r.evidence[0].verified]
@@ -323,6 +343,7 @@ class Pipeline:
             self.questions.values(),
             key=lambda q: ["high", "medium", "low"].index(q.priority),
         )
+        order_questions(questions, self.items)
         project = Project(
             projectId=str(uuid4()),
             revision=0,
@@ -353,3 +374,235 @@ async def analyze_request(text):
         raise Failure(
             504, "timeout", "Analysis timed out. Try a shorter request.", True
         ) from None
+
+
+def order_questions(questions, items):
+    # Assign IDs once before the first snapshot, never renumber during review.
+    prompts = {
+        "payments": "Should customers pay online?",
+        "budget": "What is your exact budget?",
+        "deadline": "What is your deadline?",
+    }
+    by_id = {r.id: r for r in items}
+
+    def category(q):
+        r = by_id[q.requirementIds[0]]
+        return (
+            "deadline"
+            if r.category.lower() in ("timeline", "deadline")
+            or r.title.lower() == "asap"
+            else r.category.lower()
+        )
+
+    if {"payments", "budget", "deadline"} <= {category(q) for q in questions}:
+        for q in questions:
+            if category(q) in prompts and len(q.requirementIds) == 1:
+                q.text = prompts[category(q)]
+                q.priority = "high"
+        questions.sort(
+            key=lambda q: {
+                "conflict": -1,
+                "payments": 0,
+                "budget": 1,
+                "deadline": 2,
+            }.get(category(q), 3)
+        )
+    for i, q in enumerate(questions, 1):
+        q.id = f"Q{i:02}"
+    linked = {key for q in questions for key in q.requirementIds}
+    for r in items:
+        if r.status == "confirmed" and r.id not in linked:
+            questions.append(
+                Question(
+                    id=f"Q{len(questions) + 1:02}",
+                    requirementIds=[r.id],
+                    text=f"What has changed about {r.title}?",
+                    priority="medium",
+                    status="resolved",
+                    suggestedOptions=[],
+                )
+            )
+
+
+async def process_reply(project, text):
+    if not text.strip():
+        raise Failure(422, "empty_reply", "Paste a client reply.")
+    if len(text) > settings.max_request_length:
+        raise Failure(413, "too_long", "Shorten the reply before matching.")
+    p = snapshot(project)
+    if p.pendingUpdates:
+        raise Failure(409, "pending", "Finish the current reply first.")
+    source = Source(id=f"S-{uuid4()}", type="reply", text=text)
+    output = ReplyResult(source=source, proposals=[], warnings=[], unmatchedAnswers=[])
+    matches = await match_reply(p, text)
+    answers = list(lines(p, text))
+    items = {r.id: r for r in p.requirements if r.reviewStatus != "rejected"}
+    candidates = {}
+    covered = set()
+    for m in matches.matches:
+        result = verify_evidence(source, m.quote)
+        e = result.evidence
+        r = items.get(m.requirementId)
+        rows = [(k, a, raw) for k, a, raw in answers if e.quote in raw]
+        if not r or result.error or len(rows) != 1:
+            output.warnings.append(
+                f"{m.requirementId}: {result.error or 'Unknown or ambiguous answer'}. Review manually."
+            )
+            continue
+        label, answer, raw = rows[0]
+        qs = [
+            q
+            for q in p.questions
+            if r.id in q.requirementIds and (not label or q.id == label)
+        ]
+        if len(qs) != 1 or not answer:
+            output.warnings.append("An answer did not match its question ID.")
+            continue
+        q = qs[0]
+        if label:
+            # Keep the entire answer so qualifiers cannot be silently dropped.
+            e = verify_evidence(source, answer).evidence
+            if not e.verified:
+                e = verify_evidence(source, raw).evidence
+            if not e.verified:
+                continue
+        if instruction_overlap(source, e):
+            output.warnings.append(
+                "A model-directed instruction was excluded. Review manually."
+            )
+            continue
+        if r.id in candidates or (label and sum(k == label for k, _, _ in answers) > 1):
+            candidates[r.id] = None
+            output.warnings.append(
+                f"{q.id} has multiple answers. Ask for one clear decision."
+            )
+            continue
+        status = "unclear" if incomplete(r, answer if label else e.quote) else m.status
+        if r.status == "confirmed" and r.value == e.quote:
+            output.warnings.append(f"{q.id} already has this value.")
+            continue
+        if r.status == "confirmed" and status == "unclear":
+            output.warnings.append(
+                f"{q.id} is ambiguous. The prior confirmation was kept."
+            )
+            continue
+        candidates[r.id] = (
+            raw,
+            ProposedUpdate(
+                id=f"P-{uuid4()}",
+                questionId=q.id,
+                requirementId=r.id,
+                baseRevision=p.revision,
+                previousValue=r.value,
+                proposedValue=e.quote,
+                proposedStatus=status,
+                evidence=[e],
+                reason=m.reason,
+            ),
+        )
+    for candidate in candidates.values():
+        if candidate:
+            raw, proposal = candidate
+            covered.add(raw)
+            output.proposals.append(proposal)
+    output.unmatchedAnswers = list(
+        dict.fromkeys(
+            [raw for _, _, raw in answers if raw not in covered]
+            + [a for a in matches.unmatched if a.strip() and a in text]
+        )
+    )
+    return output
+
+
+async def reassess(p, touched):
+    items = {r.id: r for r in p.requirements}
+    for q in p.questions:
+        if touched.intersection(q.requirementIds):
+            q.status = (
+                "resolved"
+                if all(
+                    items[i].status == "confirmed"
+                    and items[i].reviewStatus == "accepted"
+                    for i in q.requirementIds
+                )
+                else "open"
+            )
+    affected = [items[key] for key in touched if items[key].status == "unclear"]
+    if not affected:
+        return
+    resolved = {
+        r.id: r.value
+        for r in p.requirements
+        if r.status == "confirmed" and r.reviewStatus == "accepted"
+    }
+    try:
+        findings = await analyze_gaps(
+            p.sources[-1].text, p.projectType, affected, {}, resolved
+        )
+    except Failure:
+        p.warnings.append(
+            "Follow-up analysis unavailable. Existing questions remain open."
+        )
+        return
+    for item in affected:
+        decision = next((d for d in findings.decisions if d.key == item.id), None)
+        if decision:
+            item.suggestedOptions = options(decision, item.title)
+            for q in p.questions:
+                if q.requirementIds == [item.id]:
+                    q.text = decision.question
+                    q.priority = decision.priority
+                    q.suggestedOptions = item.suggestedOptions
+
+
+async def apply_updates(body):
+    p = snapshot(body.project)
+    validate_batch(p, body)
+    p.pendingUpdates = []
+    if body.approvedIds:
+        items = {r.id: r for r in p.requirements}
+        p.revision += 1
+        touched = set()
+        for u in body.proposals:
+            if u.id not in body.approvedIds:
+                continue
+            r = items[u.requirementId]
+            touched.add(r.id)
+            p.changeLog.append(
+                ChangeRecord(
+                    id=u.id,
+                    requirementId=r.id,
+                    previousStatus=r.status,
+                    newStatus=u.proposedStatus,
+                    previousValue=r.value,
+                    newValue=u.proposedValue,
+                    evidence=u.evidence,
+                    timestamp=datetime.now(UTC).isoformat(),
+                    revision=p.revision,
+                )
+            )
+            partial_content = (
+                r.category == "content"
+                and r.origin == "reply"
+                and r.status == "unclear"
+                and u.proposedStatus == "confirmed"
+            )
+            r.status = u.proposedStatus
+            if r.title.casefold() in {"asap", "cheap", "affordable", "modern"}:
+                r.title = {
+                    "asap": "Deadline",
+                    "cheap": "Budget",
+                    "affordable": "Budget",
+                    "modern": "Design preferences",
+                }[r.title.casefold()]
+            r.value = u.proposedValue
+            r.origin = "reply"
+            r.reviewStatus = "accepted"
+            r.evidence = u.evidence + (r.evidence if partial_content else [])
+            r.reason = u.reason
+            if r.status == "confirmed":
+                r.suggestedOptions = []
+        await reassess(p, touched)
+        p.questions.sort(key=lambda q: ["high", "medium", "low"].index(q.priority))
+    p = snapshot(p)
+    return UpdateResult(project=p, changeLog=p.changeLog, **build_brief(p).model_dump())

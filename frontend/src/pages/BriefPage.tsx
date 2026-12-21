@@ -1,3 +1,5 @@
+import ReplyInput from "../components/reply/ReplyInput";
+import ChangeLog from "../components/reply/ChangeLog";
 import { type Draft, useProject } from "../store/projectStore";
 import BriefEditor from "../components/brief/BriefEditor";
 import ClientQuestions, { numbered } from "../components/brief/ClientQuestions";
@@ -17,6 +19,7 @@ export default function BriefPage({ draft }: { draft: Draft }) {
   const { preview, project } = useProject();
   return (
     <div className="draft">
+      {project && <ChangeLog project={project} />}
       {preview ? (
         <>
           <h2>Review changes before replacing</h2>
@@ -63,6 +66,7 @@ export default function BriefPage({ draft }: { draft: Draft }) {
             {draft.dirty ? "Edited draft. " : ""}Draft edits do not change the
             reviewed requirements.
           </p>
+          <ReplyInput />
           <div className="columns">
             <BriefEditor brief={draft.brief} />
             <div>

@@ -42,6 +42,8 @@ class Review(Contract):
 @router.post("/review")
 def review(body: Review) -> Project:
     project = snapshot(body.project)
+    if project.pendingUpdates:
+        raise Failure(409, "pending", "Finish reviewing the client reply first.")
     items = {r.id: r for r in project.requirements}
     for action in body.reviewActions:
         if isinstance(action, Add):
