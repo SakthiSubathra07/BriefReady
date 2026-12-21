@@ -357,3 +357,108 @@ li {
     width: 100%;
   }
 }
+.workspaceBar {
+  position: sticky;
+  top: 0;
+  background: #f6f8fc;
+  z-index: 4;
+  padding: 10px 0;
+  box-shadow: 0 1px 0 #dbe1eb;
+  margin-bottom: 18px;
+}
+.workspaceBar small {
+  margin-top: 6px;
+}
+.actions,
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.actions {
+  margin: 10px 0;
+}
+.actions small {
+  margin: 0;
+  text-transform: capitalize;
+}
+.workspace > div:first-child {
+  top: 124px;
+  max-height: calc(100vh - 145px);
+}
+aside {
+  scroll-margin-top: 175px;
+}
+.reviewForm,
+.draft section,
+.comparison > div {
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #dbe1eb;
+  border-radius: 14px;
+  margin-top: 14px;
+  min-width: 0;
+}
+.reviewForm label {
+  display: block;
+}
+.reviewForm input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.reviewForm textarea,
+.draft textarea {
+  min-height: 72px;
+  margin: 10px 0 4px;
+  padding: 10px;
+  font-size: 15px;
+}
+main:has(.draft) {
+  width: min(1150px, 94%);
+}
+.columns,
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+}
+.comparison {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.comparison pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.draft label,
+.draft section > .copy {
+  margin-top: 16px;
+}
+.draft .row {
+  flex-wrap: wrap;
+}
+.draft .copy button {
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.draft .copy {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .columns,
+  .comparison {
+    display: block;
+  }
+  .workspace > div:first-child {
+    max-height: none;
+  }
+  .workspaceBar button {
+    padding: 7px;
+  }
+  .actions {
+    gap: 5px;
+  }
+}

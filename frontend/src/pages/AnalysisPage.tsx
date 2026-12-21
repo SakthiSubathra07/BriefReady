@@ -1,18 +1,40 @@
+import { useProject } from "../store/projectStore";
 import { useState } from "react";
 import type { Project, Requirement } from "../types/project";
 import OriginalRequest from "../components/analysis/OriginalRequest";
 import RequirementCard from "../components/analysis/RequirementCard";
-const filters = ["all", "confirmed", "unclear", "missing", "conflicts"];
+const filters = [
+  "all",
+  "confirmed",
+  "unclear",
+  "missing",
+  "conflicts",
+  "rejected",
+];
 export default function AnalysisPage({ project: p }: { project: Project }) {
   const [filter, setFilter] = useState("all");
   const [id, setId] = useState("");
-  const [choices, setChoices] = useState<Record<string, string>>({});
+  const choices = useProject((s) => s.choices) ?? {};
+  const active = new Set(
+    p.requirements
+      .filter(
+        (r) =>
+          r.reviewStatus !== "rejected" &&
+          !(r.status === "confirmed" && r.reviewStatus === "accepted"),
+      )
+      .map((r) => r.id),
+  );
+  const questions = p.questions.filter(
+    (q) => q.status === "open" && q.requirementIds.some((i) => active.has(i)),
+  );
   const group = (key: string) =>
-    p.requirements.filter(
-      (r) =>
-        key === "all" ||
-        r.status === key ||
-        (key === "conflicts" && r.category === "conflict"),
+    p.requirements.filter((r) =>
+      key === "rejected"
+        ? r.reviewStatus === "rejected"
+        : r.reviewStatus !== "rejected" &&
+          (key === "all" ||
+            r.status === key ||
+            (key === "conflicts" && r.category === "conflict")),
     );
   const visible = group(filter);
   const current = visible.find((r) => r.id === id) ?? visible[0];
@@ -51,10 +73,10 @@ export default function AnalysisPage({ project: p }: { project: Project }) {
             evidence={current?.evidence ?? []}
           />
           <details open>
-            <summary>Clarification questions ({p.questions.length})</summary>
-            {!p.questions.length && <p>No open questions.</p>}
+            <summary>Clarification questions ({questions.length})</summary>
+            {!questions.length && <p>No open questions.</p>}
             <ol>
-              {p.questions.map((q) => (
+              {questions.map((q) => (
                 <li key={q.id}>
                   <b>{q.priority} priority</b> · {q.text}
                 </li>
@@ -71,7 +93,9 @@ export default function AnalysisPage({ project: p }: { project: Project }) {
               active={current === item}
               select={() => select(item)}
               choice={choices[item.id]}
-              choose={(v) => setChoices({ ...choices, [item.id]: v })}
+              choose={(v) =>
+                useProject.setState({ choices: { ...choices, [item.id]: v } })
+              }
             />
           ))}
         </div>

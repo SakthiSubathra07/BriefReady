@@ -1,10 +1,13 @@
 import type {
   Health,
   Request,
+  Project,
+  ReviewAction,
+  BriefResult,
   Analysis,
   ErrorResponse,
 } from "../types/project";
-async function call<T>(path: string, body?: Request) {
+async function call<T>(path: string, body?: object) {
   let response: Response;
   try {
     response = await fetch((import.meta.env.VITE_API_URL || "/api") + path, {
@@ -40,4 +43,12 @@ export async function sample() {
 }
 export async function analyze(client_request: string) {
   return (await call<Analysis>("/analyze", { client_request })).data.project;
+}
+
+export async function review(project: Project, action: ReviewAction) {
+  return (await call<Project>("/review", { project, reviewActions: [action] }))
+    .data;
+}
+export async function generate(project: Project) {
+  return (await call<BriefResult>("/generate-brief", { project })).data;
 }

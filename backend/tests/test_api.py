@@ -19,7 +19,7 @@ def config(monkeypatch):
     monkeypatch.setattr(settings, "llm_mode", "demo")
     monkeypatch.setattr(settings, "max_request_length", 5000)
     monkeypatch.setattr(settings, "llm_provider", "ollama")
-    monkeypatch.setattr(settings, "llm_model", "gemma3:4b")
+    monkeypatch.setattr(settings, "llm_model", "gemma4:e4b")
 
 
 def post(text):
@@ -113,5 +113,6 @@ def test_instruction_isolation(monkeypatch):
             user["role"] == "user"
             and json.loads(user["content"])["client_request"] == text
         )
+        assert args["model"] == "gemma4:e4b" and args["think"] is False
         assert args["format"] == Extraction.model_json_schema() and "tools" not in args
         assert project["requirements"][0]["title"] == "Logo"

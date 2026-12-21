@@ -6,7 +6,7 @@ import { useProject } from "../store/projectStore";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  useProject.setState({ text: "" }, true);
+  useProject.setState(useProject.getInitialState(), true);
 });
 async function setup() {
   const fetchMock = vi

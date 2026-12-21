@@ -1,0 +1,12 @@
+{% for title, rows in sections.items() %}## {{ title }}
+{% for row in rows %}- {{ row }}
+{% else %}To be confirmed
+{% endfor %}
+{% endfor %}## Deliverables checklist
+{% for task in deliverables %}- [ ] {{ task }}
+{% else %}To be confirmed
+{% endfor %}
+## Prioritized clarification questions
+{% for q in questions %}{{ loop.index }}. [{{ q.priority }}] {{ q.text }}
+{% else %}No open questions.
+{% endfor %}

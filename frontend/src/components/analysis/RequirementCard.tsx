@@ -1,3 +1,4 @@
+import ReviewControls from "./ReviewControls";
 import type { Requirement } from "../../types/project";
 import ConflictCard from "./ConflictCard";
 import OptionPicker from "./OptionPicker";
@@ -18,7 +19,8 @@ export default function RequirementCard({
     <article
       className={active ? "selected" : ""}
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest("button,fieldset")) select();
+        if (!(e.target as HTMLElement).closest("button,fieldset,form"))
+          select();
       }}
     >
       <div className="row">
@@ -51,6 +53,8 @@ export default function RequirementCard({
           choose={choose}
         />
       )}
+      {r.origin === "manual" && <p>{r.value}</p>}
+      <ReviewControls item={r} />
     </article>
   );
 }

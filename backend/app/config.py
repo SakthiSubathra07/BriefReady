@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     llm_mode: Mode = "demo"
     llm_provider: str = "ollama"
-    llm_model: str = ""
+    llm_model: str = "gemma4:e4b"
     llm_api_key: SecretStr = SecretStr("")
     frontend_origin: str = "http://localhost:5173"
     max_request_length: int = Field(default=5000, gt=0)

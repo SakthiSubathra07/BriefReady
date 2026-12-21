@@ -88,3 +88,13 @@ export interface Health {
 export interface Request {
   client_request: string;
 }
+
+export type ReviewAction =
+  | { type: "accept" | "reject" | "undo"; requirementId: string }
+  | { type: "edit"; requirementId: string; title: string; value: string }
+  | { type: "add"; title: string; value: string };
+export interface BriefResult {
+  brief: string;
+  deliverables: string[];
+  questions: Question[];
+}
