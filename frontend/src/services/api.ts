@@ -1,0 +1,43 @@
+import type {
+  Health,
+  Request,
+  Analysis,
+  ErrorResponse,
+} from "../types/project";
+async function call<T>(path: string, body?: Request) {
+  let response: Response;
+  try {
+    response = await fetch((import.meta.env.VITE_API_URL || "/api") + path, {
+      signal: AbortSignal.timeout(body ? 310000 : 8000),
+      ...(body
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : {}),
+    });
+  } catch {
+    throw Error("Could not reach BriefReady. Check the backend and retry.");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data)
+    throw Error(
+      (data as ErrorResponse)?.message ||
+        "Backend unavailable. Check the server and retry.",
+    );
+  return { data: data as T, headers: response.headers };
+}
+export async function health() {
+  const { data, headers } = await call<Health>("/health");
+  return {
+    ...data,
+    limit: Number(headers.get("X-Max-Request-Length")) || 5000,
+  };
+}
+export async function sample() {
+  return (await call<Request>("/sample")).data.client_request;
+}
+export async function analyze(client_request: string) {
+  return (await call<Analysis>("/analyze", { client_request })).data.project;
+}
