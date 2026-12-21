@@ -1,0 +1,38 @@
+{
+  "objective": {
+    "title": "Project objective",
+    "question": "What outcome should the project achieve?",
+    "priority": "high",
+    "pattern": "objective|goal|purpose|project"
+  },
+  "deliverables": {
+    "title": "Deliverables",
+    "question": "Which deliverables should be included?",
+    "priority": "high",
+    "pattern": "deliverable|scope|output"
+  },
+  "budget": {
+    "title": "Budget",
+    "question": "What budget range should we work within?",
+    "priority": "high",
+    "pattern": "budget|price|cost|cheap|affordable|₹|\\$"
+  },
+  "deadline": {
+    "title": "Deadline",
+    "question": "What is the target delivery date?",
+    "priority": "high",
+    "pattern": "date|timeline|delivery|deadline|asap|urgent|soon"
+  },
+  "revisions": {
+    "title": "Revisions",
+    "question": "How many rounds of revisions are included?",
+    "priority": "low",
+    "pattern": "revision|feedback round"
+  },
+  "acceptance": {
+    "title": "Acceptance criteria",
+    "question": "What will count as complete?",
+    "priority": "medium",
+    "pattern": "acceptance|sign.off|definition of done"
+  }
+}

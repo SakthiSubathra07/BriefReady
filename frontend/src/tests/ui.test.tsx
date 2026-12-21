@@ -41,6 +41,8 @@ it("submits once and shows progress, result and escaped quote", async () => {
       project: {
         projectType: "Design",
         warnings: [],
+        sources: [{ id: "S1", type: "request", text: "Need a logo" }],
+        questions: [],
         requirements: [
           {
             id: "R01",

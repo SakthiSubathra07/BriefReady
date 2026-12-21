@@ -17,7 +17,9 @@ class Failure(Exception):
         self.retryable = retryable
 
 
-async def generate[T: BaseModel](prompt: str, text: str, schema: type[T]) -> T:
+async def generate[T: BaseModel](
+    prompt: str, text: str, schema: type[T], *, context: dict | None = None
+) -> T:
     model = settings.llm_model
     if (
         settings.llm_provider != "ollama"
@@ -45,7 +47,8 @@ async def generate[T: BaseModel](prompt: str, text: str, schema: type[T]) -> T:
                     {
                         "role": "user",
                         "content": json.dumps(
-                            {"client_request": text}, ensure_ascii=False
+                            {"client_request": text, **(context or {})},
+                            ensure_ascii=False,
                         ),
                     },
                 ],

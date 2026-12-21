@@ -1,6 +1,6 @@
-# BriefReady · Milestone 1
+# BriefReady · Milestone 2
 
-Paste one client request and see preliminary requirements, classifications, reasons and quoted phrases. Browser state disappears on refresh. Only the extractor is implemented. No verification, review, questions, brief generation or replies yet.
+Paste one client request and see preliminary requirements, classifications, reasons and quoted phrases. Browser state disappears on refresh. Select a card to highlight verified text. Filter by status, inspect contradictions and choose tentative suggestions. Review actions, brief generation and replies are outside this milestone.
 
 ## Run on Windows
 
@@ -47,13 +47,13 @@ Refresh the browser and check for **Local model** before submitting. Remove sens
 
 > I need a modern e-commerce website with a homepage, product page and contact page. Customers should be able to order products online. I need it ASAP.
 
-Expect the website, three individual pages and online ordering to be confirmed. Modern design and the deadline should be unclear. No payment provider, account or delivery feature should appear. The installed model produced these seven classifications in a local run. Wording and completeness can vary. No broader accuracy benchmark has been run.
+Expect the website, three individual pages and online ordering to be confirmed, plus missing decisions from the checklist. Modern design and the deadline should be unclear. No payment provider, account or delivery feature should appear. The installed model produced these seven classifications in a local run. Wording and completeness can vary. No broader accuracy benchmark has been run.
 
 ## Code and contracts
 
 - backend/app/main.py and routes/analyze.py expose GET /api/health, GET /api/sample and POST /api/analyze. The sample uses the same client_request field as the POST body. See http://127.0.0.1:8000/docs and /openapi.json.
 - backend/app/schemas/project.py and frontend/src/types/project.ts mirror section 9. IDs are assigned within each new project. Unverified evidence has verified=false and start=end=-1. Never slice with these positions.
-- backend/app/agents/extractor.py, prompts/extractor.txt and services/llm_client.py separate the prompt, validated claims and bounded provider call. The demo fixture is explicitly gated.
+- backend/app/agents/extractor.py, prompts/extractor.txt and services/llm_client.py separate the prompt, validated claims and bounded provider call. The demo fixture is explicitly gated. The orchestrator also runs quote checks, targeted retries and the gap analyst.
 - frontend/src contains the entry point, layout, form, page, API client and in-memory Zustand store. BriefReady.md describes the larger roadmap.
 
 ## Checks
@@ -68,4 +68,20 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-Verified locally with 14 backend tests, two frontend tests and two Chrome scenarios at 390 and 1280 pixels. The injection test checks message isolation with a controlled response. The live sample was a separate extractor check.
+Verified locally with 33 backend tests, four frontend tests and two Chrome scenarios at 390 and 1280 pixels. The injection test checks message isolation with a controlled response. The live sample was a separate extractor check.
+
+## Milestone 2 walkthrough
+
+In live mode paste the following example.
+
+> I need a modern website for my bakery. It should have a homepage, menu and contact page. I want online ordering. Make it affordable and finish it ASAP.
+
+Select each card to see the original quote. Check the three suggestions for each unclear term. Selecting an option or typing a custom one only changes temporary interface state. Check the missing filter for decisions such as hosting, checkout, payment and fulfilment.
+
+> I want a three-page website with Home, About, Products, Gallery and Contact.
+
+Select the conflicts filter. The page count and the five names should both highlight. A contradiction is an unclear requirement with category conflict. Counts overlap by design.
+
+The verifier tries exact matching, then canonical Unicode decomposition, whitespace and punctuation normalization with a mapping to original UTF-16 offsets. Repeated matches need more context. Only failures go back to the extractor for up to two corrections. Unresolved evidence remains visible with a warning. For example, asking for “Stripe payments” in “I need a homepage.” returns Quotation not found and verified=false. Quote matching does not prove the interpretation is correct.
+
+The gap analyst receives verified claims and the applicable website or general checklist. Missing decisions have no evidence. Checklist defaults and three preset suggestions per unclear item fill gaps in incomplete model output. The page-count rule handles an explicit count followed by a longer list in the same sentence. Other conflicts depend on model output. Model omissions, negation, ambiguous terms and unusual page lists can produce false positives or missed decisions. Review the original wording. If the second model call fails, initial results and checklist questions remain available with a warning. Local CPU analysis can take several minutes. The overall timeout is five minutes.

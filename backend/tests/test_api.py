@@ -33,12 +33,15 @@ def test_demo():
     data = post(original).json()["project"]
     project = Project.model_validate(data)
     assert project.sources[0].text == original
-    assert [r.status for r in project.requirements] == ["confirmed"] * 5 + [
-        "unclear"
-    ] * 2
+    assert [r.status for r in project.requirements if r.status != "missing"] == [
+        "confirmed"
+    ] * 5 + ["unclear"] * 2
     for r in project.requirements:
         assert r.reviewStatus == "pending" and r.reason
-        assert r.evidence[0].quote in original and not r.evidence[0].verified
+        if r.status == "missing":
+            assert not r.evidence and r.value is None
+        else:
+            assert r.evidence[0].quote in original and r.evidence[0].verified
     data["requirements"][0]["evidence"][0]["sourceId"] = "bad"
     with pytest.raises(ValidationError):
         Project.model_validate(data)
@@ -103,7 +106,7 @@ def test_instruction_isolation(monkeypatch):
             }
         )
         project = post(text).json()["project"]
-        args = chat.call_args.kwargs
+        args = chat.call_args_list[0].kwargs
         system, user = args["messages"]
         assert system["role"] == "system" and text not in system["content"]
         assert (

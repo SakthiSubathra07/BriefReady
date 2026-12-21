@@ -209,3 +209,151 @@ blockquote {
     font-size: 12px;
   }
 }
+main:has(.analysis) {
+  width: min(1170px, 94%);
+}
+form {
+  max-width: 790px;
+  margin-inline: auto;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 22px;
+  align-items: start;
+}
+.workspace > div {
+  min-width: 0;
+}
+aside,
+details {
+  padding: 20px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid #dbe1eb;
+  margin-bottom: 16px;
+}
+aside {
+  position: sticky;
+  top: 10px;
+}
+.workspace > div:first-child {
+  position: sticky;
+  top: 10px;
+  max-height: 90vh;
+  overflow: auto;
+}
+.original {
+  position: relative;
+  max-height: 33vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin: 14px 0;
+  line-height: 1.8;
+}
+mark {
+  background: #ffe38e;
+  color: #352a10;
+}
+.filters,
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.filters button,
+li b {
+  text-transform: capitalize;
+}
+.filters button[aria-pressed="true"],
+fieldset button[aria-pressed="true"] {
+  background: #2e4fb0;
+  color: white;
+}
+article.selected {
+  border-color: #554dc9;
+  box-shadow: 0 0 0 1px #554dc9;
+}
+article:first-child {
+  margin-top: 1px;
+}
+article h3 button {
+  padding: 0;
+  font-size: 17px;
+  color: inherit;
+  text-align: left;
+  background: none;
+}
+article {
+  cursor: pointer;
+}
+article small {
+  display: inline-flex;
+  margin-top: 6px;
+}
+.verified {
+  color: #146343;
+  background: none;
+  padding-left: 0;
+}
+.missing {
+  color: #a12830;
+  background: #ffe3e5;
+}
+.conflict {
+  color: #933800;
+  background: #fff0dc;
+  padding: 10px;
+}
+fieldset,
+summary {
+  color: #244893;
+  font-size: 14px;
+}
+fieldset legend {
+  margin-bottom: 8px;
+}
+fieldset label {
+  width: 100%;
+  flex-wrap: wrap;
+  font-weight: 400;
+}
+input,
+select {
+  padding: 6px;
+  border: 1px solid #bac8e1;
+  border-radius: 6px;
+  max-width: 100%;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+li {
+  font-size: 14px;
+  border-top: 1px solid #e5e6ed;
+  padding-top: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace > div:first-child {
+    display: contents;
+  }
+  aside {
+    position: static;
+    width: 100%;
+  }
+  .cards {
+    order: 1;
+    width: 100%;
+  }
+  details {
+    order: 2;
+    width: 100%;
+  }
+}

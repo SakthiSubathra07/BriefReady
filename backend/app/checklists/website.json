@@ -1,0 +1,83 @@
+{
+  "objective": {
+    "title": "Project objective",
+    "question": "What outcome should the project achieve?",
+    "priority": "high",
+    "pattern": "objective|goal|purpose|project"
+  },
+  "budget": {
+    "title": "Budget",
+    "question": "What budget range should we work within?",
+    "priority": "high",
+    "pattern": "budget|price|cost|cheap|affordable|₹|\\$"
+  },
+  "deadline": {
+    "title": "Deadline",
+    "question": "What is the target delivery date?",
+    "priority": "high",
+    "pattern": "date|timeline|delivery|deadline|asap|urgent|soon"
+  },
+  "revisions": {
+    "title": "Revisions",
+    "question": "How many rounds of revisions are included?",
+    "priority": "low",
+    "pattern": "revision|feedback round"
+  },
+  "acceptance": {
+    "title": "Acceptance criteria",
+    "question": "What will count as complete?",
+    "priority": "medium",
+    "pattern": "acceptance|sign.off|definition of done"
+  },
+  "pages": {
+    "title": "Pages",
+    "question": "Which pages should the site include?",
+    "priority": "high",
+    "pattern": "page|home|contact"
+  },
+  "features": {
+    "title": "Features",
+    "question": "What should visitors be able to do?",
+    "priority": "high",
+    "pattern": "feature|function|ordering|order products"
+  },
+  "design": {
+    "title": "Design preferences",
+    "question": "Which visual style would you like?",
+    "priority": "medium",
+    "pattern": "style|design|modern|visual|sleek"
+  },
+  "content": {
+    "title": "Content ownership",
+    "question": "Who supplies copy and images?",
+    "priority": "medium",
+    "pattern": "content|images|copywriting|photos"
+  },
+  "hosting": {
+    "title": "Hosting",
+    "question": "Who will arrange hosting?",
+    "priority": "medium",
+    "pattern": "hosting|hosted"
+  },
+  "payments": {
+    "title": "Payment method",
+    "question": "How should customers pay?",
+    "priority": "high",
+    "pattern": "pay|cash|card",
+    "requires": "selling"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "question": "How should customers complete their orders?",
+    "priority": "high",
+    "pattern": "checkout|check out",
+    "requires": "selling"
+  },
+  "fulfilment": {
+    "title": "Fulfilment",
+    "question": "How will orders reach customers?",
+    "priority": "high",
+    "pattern": "pickup|pick.up|shipping|deliver orders|fulfil",
+    "requires": "selling"
+  }
+}
