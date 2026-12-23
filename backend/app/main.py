@@ -22,7 +22,11 @@ app.state.adapters = configured_adapters(settings)
 
 @app.middleware("http")
 async def inference_scope(request, call_next):
-    runner = Sequential(request.app.state.adapters, settings.llm_timeout_seconds)
+    runner = Sequential(
+        request.app.state.adapters,
+        settings.llm_timeout_seconds,
+        settings.inference_deadline_seconds,
+    )
     token = current.set(runner)
     started = perf_counter()
     try:

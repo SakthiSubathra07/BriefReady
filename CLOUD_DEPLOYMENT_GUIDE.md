@@ -1,3 +1,5 @@
+> **Live migration update.** See [Cloud setup](CLOUD_SETUP.md) for the default live Groq and Cloudflare adapters. The generic hosted protocol below is an optional legacy mode. The deployment blueprint still starts in demo mode.
+
 # BriefReady cloud deployment guide
 
 **P1 · Readiness verified locally on 23 December 2026 · No publication performed**
@@ -163,5 +165,5 @@ The optional `hosted` adapter defines a BriefReady task protocol. It is provider
 1. Obtain explicit approval for the destination, intended users, submitted data, usage limits and costs. Keep secrets with the server operator.
 2. The backend sends an HTTPS POST with a server-only bearer credential and JSON fields `task`, `instructions`, `input` and `schema`. Task names are `Extraction`, `Corrections`, `Findings` and `Matches`. Input carries the original text and relevant task context. The service selects the authorized model.
 3. Return the exact schema object as application/json without a wrapper. The adapter rejects redirects, oversized responses and reflected configuration. The shared parser and evidence checks still apply. No model may approve a change.
-4. Only after authorization, supply `INFERENCE_URL` and `LLM_API_KEY` in server settings, select `LLM_PROVIDER=hosted` and `LLM_MODE=live`, then restart. The existing sequential runner remains in place. The production configuration currently selects at most one endpoint. No external failover target is registered.
+4. Only after authorization, supply `INFERENCE_URL` and `LLM_API_KEY` in server settings, select `LLM_PROVIDER=hosted` and `LLM_MODE=live`, then restart. The existing sequential runner remains in place. The generic hosted adapter selects one endpoint. The cloud provider mode supports sequential fallback.
 5. Qualify the real service with synthetic data, including multilingual requests, conflicts, unavailable inference, privacy review, latency and recovery. Confirm the browser never receives the bearer value. The hosted service, its data retention, capacity, uptime and cost remain unverified.

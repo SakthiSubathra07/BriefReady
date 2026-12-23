@@ -44,7 +44,25 @@ class Settings(BaseSettings):
     host: str = Field(default="127.0.0.1", min_length=1)
     port: int = Field(default=8000, ge=1, le=65535)
     llm_mode: Mode = "demo"
-    llm_provider: str = "ollama"
+    llm_provider: str = "cloud"
+    groq_api_key: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    cloudflare_api_token: SecretStr = Field(
+        default=SecretStr(""), repr=False, exclude=True
+    )
+    cloudflare_account_id: SecretStr = Field(
+        default=SecretStr(""), repr=False, exclude=True
+    )
+    groq_model: str = Field(
+        default="openai/gpt-oss-120b", pattern=r"^[A-Za-z0-9._/-]{1,128}$"
+    )
+    cloudflare_model: str = Field(
+        default="@cf/google/gemma-4-26b-a4b-it", pattern=r"^@cf/[A-Za-z0-9._/-]{1,128}$"
+    )
+    inference_primary_provider: Literal["groq", "cloudflare"] = "groq"
+    inference_fallback_provider: Literal["groq", "cloudflare"] = "cloudflare"
+    inference_concurrency: int = Field(default=3, ge=1, le=32)
+    inference_cooldown_seconds: float = Field(default=30, gt=0, le=3600)
+    inference_deadline_seconds: float = Field(default=290, gt=0, le=290)
     llm_model: str = "gemma4:e4b"
     llm_api_key: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
     inference_url: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
@@ -62,6 +80,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_origins(self):
+        if (
+            self.llm_provider == "cloud"
+            and self.inference_primary_provider == self.inference_fallback_provider
+        ):
+            raise ValueError("Choose distinct inference providers.")
         for origin in self.origins:
             url = urlsplit(origin)
             if (
@@ -86,7 +109,9 @@ def load_settings():
         return Settings()
     except ValidationError as exc:
         fields = ", ".join(
-            str(e["loc"][0]).upper() if e["loc"] else "FRONTEND_ORIGIN"
+            str(e["loc"][0]).upper()
+            if e["loc"]
+            else "FRONTEND_ORIGIN or INFERENCE provider selection"
             for e in exc.errors()
         )
         raise RuntimeError(

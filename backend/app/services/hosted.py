@@ -5,8 +5,8 @@ import json
 import httpx
 
 from app.config import Settings, public_https
+from app.services.cloud import Cloudflare, Groq
 from app.services.inference import Adapter, Failure, Task
-from app.services.llm_client import LocalAdapter
 
 
 class HostedAdapter:
@@ -109,8 +109,19 @@ class HostedAdapter:
 
 
 def configured_adapters(config: Settings) -> tuple[Adapter, ...]:
+    if config.llm_provider == "cloud":
+        providers = {"groq": Groq, "cloudflare": Cloudflare}
+        return tuple(
+            providers[name](config)
+            for name in (
+                config.inference_primary_provider,
+                config.inference_fallback_provider,
+            )
+        )
     if config.llm_provider == "hosted":
         return (HostedAdapter(config),)
     if config.app_env == "development" and config.llm_provider == "ollama":
+        from app.services.llm_client import LocalAdapter
+
         return (LocalAdapter(),)
     return ()

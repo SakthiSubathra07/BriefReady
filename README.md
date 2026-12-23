@@ -58,21 +58,14 @@ In another terminal from the root run `cd frontend`, `npm ci`, then `npm run dev
 
 ## Live mode and configuration
 
-Install [Ollama](https://ollama.com/) locally and start its service. Check `ollama list` and `ollama show gemma4:e4b`. If necessary, `ollama pull gemma4:e4b` downloads several GB. Restart the backend in live mode and refresh the page.
+For cloud inference see [Cloud setup and verification](CLOUD_SETUP.md). Start in backend and keep your existing .env private. Set LLM_MODE=live and LLM_PROVIDER=cloud after filling in the three private values. Remove any shell overrides left by a demo session and restart the API. Each unfinished task goes to Groq first. Cloudflare receives its data only on eligible failures or during a provider cooldown.
 
-```powershell
-cd backend
-$env:LLM_MODE = "live"
-$env:LLM_MODEL = "gemma4:e4b"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-On macOS or Linux with the environment active in backend, run `LLM_MODE=live LLM_MODEL=gemma4:e4b python -m uvicorn app.main:app --reload`. Run `ollama ps` during analysis to see the loaded model. A later request may reload it after one minute idle. If a model request fails, check the installed tag and Ollama service, then retry. The app keeps the text and does not switch to demo on failure.
+For optional local development only, set APP_ENV=development, LLM_PROVIDER=ollama and LLM_MODE=live with a local Ollama service and the tag in LLM_MODEL. The cloud path never starts or calls Ollama.
 
 | Variable | Default | Use |
 |---|---|---|
 | LLM_MODE | demo | Explicit offline demo or live |
-| LLM_PROVIDER | ollama | Backend model adapter |
+| LLM_PROVIDER | cloud | Backend model adapter |
 | LLM_MODEL | gemma4:e4b | Local model tag |
 | LLM_API_KEY | empty | Unused for local Ollama. Keep blank |
 | FRONTEND_ORIGIN | http://localhost:5173 | Comma-separated exact allowed frontend origins with scheme and port, no path |
@@ -119,7 +112,7 @@ docs/{architecture.md,master-prompt.md}
 BriefReady.md  README.md  render.yaml
 ```
 
-React 19, TypeScript, Vite, Tailwind, Lucide and Zustand run in the browser. FastAPI, Pydantic, Uvicorn, Jinja2 and the Ollama Python client run on the server. See [architecture, agent responsibilities, API contracts and verification notes](docs/architecture.md), [interactive API docs](http://127.0.0.1:8000/docs) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
+React 19, TypeScript, Vite, Tailwind, Lucide and Zustand run in the browser. FastAPI, Pydantic, Uvicorn, Jinja2 and HTTPX run on the server. See [architecture, agent responsibilities, API contracts and verification notes](docs/architecture.md), [interactive API docs](http://127.0.0.1:8000/docs) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
 
 ## Test and build
 
@@ -144,7 +137,7 @@ Playwright starts the local services. To check a separate production API origin 
 
 ## Hosting after approval
 
-See [the cloud deployment guide](CLOUD_DEPLOYMENT_GUIDE.md) for production settings, failure testing and optional authorized inference. The supplied configuration targets a **hosted demo**. Render cannot reach Ollama on your laptop through its own loopback address. Use local live mode for development or provision a separate authorized inference service for hosted live mode. Do not expose the local Ollama port.
+See [the cloud deployment guide](CLOUD_DEPLOYMENT_GUIDE.md) for production settings, failure testing and optional authorized inference. The supplied configuration targets a **hosted demo**. Render cannot reach Ollama on your laptop through its own loopback address. For hosted live mode follow CLOUD_SETUP.md and configure private server settings. Do not expose the local Ollama port.
 
 1. After approval, make the reviewed code available on GitHub. Choose the intended Vercel project origin. Review plan availability and charges before provisioning anything.
 2. On Render, use the root [Blueprint](render.yaml). It selects the backend directory, pinned Python version, demo mode and /api/health check. Enter the exact Vercel origin for FRONTEND_ORIGIN. Confirm the health endpoint returns ok and demo. Auto-deploy is off. See [Blueprint reference](https://render.com/docs/blueprint-spec) and [Python versions](https://render.com/docs/python-version).

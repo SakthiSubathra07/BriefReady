@@ -18,6 +18,9 @@ client = TestClient(app)
 def config(monkeypatch):
     monkeypatch.setattr(settings, "llm_mode", "demo")
     monkeypatch.setattr(settings, "max_request_length", 5000)
+    from app.services.llm_client import LocalAdapter
+
+    monkeypatch.setitem(app.state._state, "adapters", (LocalAdapter(),))
     monkeypatch.setattr(settings, "llm_provider", "ollama")
     monkeypatch.setattr(settings, "llm_model", "gemma4:e4b")
 

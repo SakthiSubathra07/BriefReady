@@ -27,6 +27,8 @@ class Sequential:
                 raise Failure(504, "timeout", "Analysis budget exhausted.", True)
             timeout = min(self.cap, remaining / (len(self.adapters) - i))
             self.metrics["attempts"] += 1
+            if i:
+                self.metrics["fallback_attempts"] += 1
             start = perf_counter()
             try:
                 async with asyncio.timeout(timeout):
@@ -59,6 +61,10 @@ class Sequential:
                 self.metrics[task.schema.__name__ + "_seconds"] += (
                     perf_counter() - start
                 )
+            self.metrics["failed"] += 1
+            # Only explicitly classified cloud throttling authorizes a switch.
+            if error.retryable and error.status == 429 and error.code == "cloud_quota":
+                continue
             if (
                 not error.retryable
                 or error.status in (401, 403, 429)
@@ -67,4 +73,8 @@ class Sequential:
             ):
                 self.stopped = error
                 raise error
+        if error.code == "cloud_quota":
+            error = Failure(
+                429, "rate_limit", "Analysis is busy. Try again later.", True
+            )
         raise error
