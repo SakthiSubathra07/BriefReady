@@ -111,7 +111,11 @@ class Project(Contract):
             if any(e.sourceId not in sources for e in item.evidence):
                 raise ValueError("Unknown source")
         for q in self.questions:
-            if not set(q.requirementIds) <= requirements:
+            if (
+                not q.requirementIds
+                or len(q.requirementIds) != len(set(q.requirementIds))
+                or not set(q.requirementIds) <= requirements
+            ):
                 raise ValueError("Unknown requirement")
         for u in self.pendingUpdates:
             if (

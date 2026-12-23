@@ -144,7 +144,7 @@ Playwright starts the local services. To check a separate production API origin 
 
 ## Hosting after approval
 
-The supplied configuration targets a **hosted demo**. Render cannot reach Ollama on your laptop through its own loopback address. Keep the full live demonstration on the prepared computer. Do not expose the local Ollama port.
+See [the cloud deployment guide](CLOUD_DEPLOYMENT_GUIDE.md) for production settings, failure testing and optional authorized inference. The supplied configuration targets a **hosted demo**. Render cannot reach Ollama on your laptop through its own loopback address. Use local live mode for development or provision a separate authorized inference service for hosted live mode. Do not expose the local Ollama port.
 
 1. After approval, make the reviewed code available on GitHub. Choose the intended Vercel project origin. Review plan availability and charges before provisioning anything.
 2. On Render, use the root [Blueprint](render.yaml). It selects the backend directory, pinned Python version, demo mode and /api/health check. Enter the exact Vercel origin for FRONTEND_ORIGIN. Confirm the health endpoint returns ok and demo. Auto-deploy is off. See [Blueprint reference](https://render.com/docs/blueprint-spec) and [Python versions](https://render.com/docs/python-version).

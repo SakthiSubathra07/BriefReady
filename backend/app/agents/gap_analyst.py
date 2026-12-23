@@ -7,7 +7,7 @@ from pydantic import Field
 from app.agents.extractor import Text
 from app.config import settings
 from app.schemas.project import Contract, Priority
-from app.services.llm_client import generate
+from app.services.inference import generate
 
 ROOT = Path(__file__).parents[1]
 PROMPT = (ROOT / "prompts/gap_analyst.txt").read_text(encoding="utf8")

@@ -1,6 +1,14 @@
 node_modules/
 dist/
 .env*
+.envrc
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
+*.secrets
+secrets/
 *.[pP][dD][fF]
 .venv/
 .local/

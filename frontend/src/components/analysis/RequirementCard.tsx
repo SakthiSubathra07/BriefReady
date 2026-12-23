@@ -1,3 +1,4 @@
+import { useProject } from "../../store/projectStore";
 import ReviewControls from "./ReviewControls";
 import type { Requirement } from "../../types/project";
 import ConflictCard from "./ConflictCard";
@@ -15,6 +16,7 @@ export default function RequirementCard({
   choice?: string;
   choose: (value: string) => void;
 }) {
+  const labels = useProject((s) => s.labels);
   return (
     <article
       className={active ? "selected" : ""}
@@ -54,6 +56,24 @@ export default function RequirementCard({
         />
       )}
       {r.origin === "manual" && <p>{r.value}</p>}
+      {r.origin === "manual" && (
+        <label>
+          Organize note (this tab only)
+          <select
+            value={labels[r.id] ?? ""}
+            onChange={(e) =>
+              useProject.setState({
+                labels: { ...labels, [r.id]: e.target.value },
+              })
+            }
+          >
+            <option value="">Unclassified</option>
+            {["Scope", "Budget", "Timeline", "Question", "Other"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <ReviewControls item={r} />
     </article>
   );

@@ -1,0 +1,14 @@
+"""Launch one stateless API worker using the hosting environment."""
+
+import uvicorn
+
+from app.config import settings
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "app.main:app",
+        host=settings.host,
+        port=settings.port,
+        access_log=False,
+        server_header=False,
+    )

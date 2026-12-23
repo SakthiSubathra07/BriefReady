@@ -21,7 +21,7 @@ export default function Navbar() {
             ) : (
               <>
                 <Cpu />
-                Local model
+                {import.meta.env.PROD ? "Live mode" : "Local model"}
               </>
             )}
           </small>

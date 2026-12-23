@@ -5,7 +5,7 @@ from pydantic import Field
 
 from app.config import settings
 from app.schemas.project import Contract
-from app.services.llm_client import Failure, generate
+from app.services.inference import Failure, generate
 
 PROMPT = (Path(__file__).parents[1] / "prompts/extractor.txt").read_text(
     encoding="utf8"

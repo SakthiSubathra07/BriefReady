@@ -19,11 +19,40 @@ it("provides manual copy when permission is denied", async () => {
   expect(await screen.findByDisplayValue("keep my text")).toBeTruthy();
 });
 it("sends only manual input for an addition", async () => {
-  const project = { projectId: "demo", revision: 1 } as Project;
+  const project: Project = {
+    projectId: "demo",
+    revision: 1,
+    projectType: "General",
+    sources: [{ id: "S1", type: "request", text: "Need a logo" }],
+    requirements: [],
+    questions: [],
+    pendingUpdates: [],
+    changeLog: [],
+    warnings: [],
+  };
   useProject.setState({ project });
   const mock = vi
     .fn()
-    .mockResolvedValue(Response.json({ ...project, revision: 2 }));
+    .mockResolvedValue(
+      Response.json({
+        ...project,
+        revision: 2,
+        requirements: [
+          {
+            id: "R1",
+            title: "Logo",
+            value: "New artwork",
+            category: "manual",
+            status: "unclear",
+            reviewStatus: "edited",
+            origin: "manual",
+            evidence: [],
+            reason: "Manual",
+            suggestedOptions: [],
+          },
+        ],
+      }),
+    );
   vi.stubGlobal("fetch", mock);
   render(<ReviewControls />);
   fireEvent.click(screen.getByText("Add requirement"));

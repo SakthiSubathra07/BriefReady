@@ -9,13 +9,38 @@ import type {
   Analysis,
   ErrorResponse,
 } from "../types/project";
-async function call<T>(path: string, body?: object) {
+import {
+  responses,
+  ensure,
+  checked,
+  checkReply,
+  checkReview,
+  checkApply,
+  checkQuestions,
+} from "./contracts";
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+  }
+}
+async function call<T>(
+  path: keyof typeof responses,
+  body?: object,
+  timeout = 8000,
+) {
   let response: Response;
   try {
     response = await fetch(
       (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "") + path,
       {
-        signal: AbortSignal.timeout(body ? 310000 : 8000),
+        signal: AbortSignal.timeout(body ? 310000 : timeout),
+        redirect: "error",
+        credentials: "omit",
+        cache: "no-store",
         ...(body
           ? {
               method: "POST",
@@ -25,19 +50,50 @@ async function call<T>(path: string, body?: object) {
           : {}),
       },
     );
-  } catch {
-    throw Error("Could not reach BriefReady. Check the backend and retry.");
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError")
+      throw new ApiError(
+        body
+          ? "The request timed out. Your work is still here. Retry when ready."
+          : "The API is taking longer to start. Your text is safe in this tab.",
+        "timeout",
+        true,
+      );
+    throw new ApiError(
+      "Could not reach the API. Check your connection or the website's API configuration, then retry.",
+      "network",
+      true,
+    );
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data)
-    throw Error(
-      (data as ErrorResponse)?.message ||
-        "Backend unavailable. Check the server and retry.",
+  if (response.ok && !data)
+    throw new ApiError(
+      "The API did not return JSON. It may be starting up. Check the API address if this persists.",
+      "invalid_response",
+      true,
+    );
+  if (!response.ok) {
+    const failure = data as Partial<ErrorResponse> | null;
+    throw new ApiError(
+      typeof failure?.message === "string"
+        ? failure.message
+        : "Backend unavailable. Check the server and retry.",
+      typeof failure?.code === "string" ? failure.code : "unavailable",
+      typeof failure?.retryable === "boolean"
+        ? failure.retryable
+        : response.status >= 500,
+    );
+  }
+  if (!responses[path](data))
+    throw new ApiError(
+      "Unexpected backend response. Your previous work is unchanged.",
+      "invalid_response",
+      false,
     );
   return { data: data as T, headers: response.headers };
 }
 export async function health() {
-  const { data, headers } = await call<Health>("/health");
+  const { data, headers } = await call<Health>("/health", undefined, 20000);
   return {
     ...data,
     limit: Number(headers.get("X-Max-Request-Length")) || 5000,
@@ -47,23 +103,41 @@ export async function sample() {
   return (await call<Request>("/sample")).data.client_request;
 }
 export async function analyze(client_request: string) {
-  return (await call<Analysis>("/analyze", { client_request })).data.project;
+  const p = checked(
+    (await call<Analysis>("/analyze", { client_request })).data.project,
+  );
+  ensure(
+    p.revision === 0 &&
+      p.sources.length === 1 &&
+      p.sources[0].text === client_request &&
+      !p.changeLog.length &&
+      p.requirements.every((r) => r.reviewStatus === "pending"),
+  );
+  return p;
 }
 
 export async function review(project: Project, action: ReviewAction) {
-  return (await call<Project>("/review", { project, reviewActions: [action] }))
-    .data;
+  const next = (
+    await call<Project>("/review", { project, reviewActions: [action] })
+  ).data;
+  checkReview(project, next, action);
+  return next;
 }
 export async function generate(project: Project) {
-  return (await call<BriefResult>("/generate-brief", { project })).data;
+  const result = (await call<BriefResult>("/generate-brief", { project })).data;
+  checkQuestions(result.questions, project);
+  return result;
 }
 
 export async function processReply(project: Project, replyText: string) {
-  return (await call<ReplyResult>("/process-reply", { project, replyText }))
-    .data;
+  const result = (
+    await call<ReplyResult>("/process-reply", { project, replyText })
+  ).data;
+  checkReply(result, project, replyText);
+  return result;
 }
 export async function applyUpdates(project: Project, approvedIds: string[]) {
-  return (
+  const data = (
     await call<UpdateResult>("/apply-updates", {
       project,
       proposals: project.pendingUpdates,
@@ -71,4 +145,6 @@ export async function applyUpdates(project: Project, approvedIds: string[]) {
       baseRevision: project.revision,
     })
   ).data;
+  checkApply(project, data, approvedIds);
+  return data;
 }

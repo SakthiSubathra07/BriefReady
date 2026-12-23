@@ -6,7 +6,7 @@ from pydantic import Field, StringConstraints
 
 from app.core.state_validator import snapshot
 from app.schemas.project import Contract, Project, Requirement
-from app.services.llm_client import Failure
+from app.services.inference import Failure
 
 router = APIRouter(prefix="/api")
 Text = Annotated[

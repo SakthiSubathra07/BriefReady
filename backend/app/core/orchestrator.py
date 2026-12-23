@@ -15,6 +15,7 @@ from app.agents.gap_analyst import (
 from app.agents.reply_matcher import incomplete, lines, match_reply
 from app.config import settings
 from app.core.brief_builder import build_brief
+from app.core.claim_guard import ambiguous_answer, suspicious
 from app.core.pages import page_conflict
 from app.core.state_validator import snapshot, validate_batch, validate_state
 from app.core.verifier import instruction_overlap, verify_evidence
@@ -28,7 +29,7 @@ from app.schemas.project import (
     Source,
 )
 from app.schemas.replies import ReplyResult, UpdateResult
-from app.services.llm_client import Failure
+from app.services.inference import Failure
 
 
 class Stage(Enum):
@@ -323,6 +324,10 @@ class Pipeline:
                     "Possible instruction to the model. Check the source manually."
                 )
                 self.warnings.append(f"{r.id} needs manual review.")
+            if r.status == "confirmed" and suspicious(r, self.source, r.evidence[0]):
+                r.status = "unclear"
+                r.reason = "Check the surrounding wording, amount or condition before confirming."
+                self.warnings.append(f"{r.id} needs contextual review.")
         self.stage = Stage.GAPS
         checks = checklist(result.projectType, text, self.resolved)
         verified = [r for r in self.items if r.evidence[0].verified]
@@ -478,6 +483,10 @@ async def process_reply(project, text):
             )
             continue
         status = "unclear" if incomplete(r, answer if label else e.quote) else m.status
+        if ambiguous_answer(q, answer) or suspicious(
+            r.model_copy(update={"value": e.quote}), source, e
+        ):
+            status = "unclear"
         if r.status == "confirmed" and r.value == e.quote:
             output.warnings.append(f"{q.id} already has this value.")
             continue
@@ -539,7 +548,7 @@ async def reassess(p, touched):
         findings = await analyze_gaps(
             p.sources[-1].text, p.projectType, affected, {}, resolved
         )
-    except Failure:
+    except (Failure, TimeoutError):
         p.warnings.append(
             "Follow-up analysis unavailable. Existing questions remain open."
         )

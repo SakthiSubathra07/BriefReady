@@ -35,7 +35,7 @@ export default function ReplyInput() {
           <p>
             {server?.mode === "demo"
               ? "The demo server receives your reply and matches numbered answers only. Use sample data and Q IDs."
-              : "Replies are processed by local Ollama. Remove sensitive details first."}
+              : "Replies are processed by the configured inference service through the backend. Remove sensitive details first."}
           </p>
           <button
             className="primary"

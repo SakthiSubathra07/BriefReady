@@ -1,3 +1,6 @@
+import logging
+from time import perf_counter
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,17 +12,41 @@ from app.core.request_limits import RequestLimits, error
 from app.routes import brief, reply, review
 from app.routes.analyze import router
 from app.schemas.project import ErrorResponse
-from app.services.llm_client import Failure
+from app.services.hosted import configured_adapters
+from app.services.inference import Failure, current
+from app.services.sequential import Sequential
 
 app = FastAPI(title="BriefReady")
+app.state.adapters = configured_adapters(settings)
+
+
+@app.middleware("http")
+async def inference_scope(request, call_next):
+    runner = Sequential(request.app.state.adapters, settings.llm_timeout_seconds)
+    token = current.set(runner)
+    started = perf_counter()
+    try:
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+    except Exception:  # noqa: BLE001 - final HTTP boundary must never disclose exception data
+        return error(
+            500, "internal", "Processing failed. Your existing work is unchanged."
+        )
+    finally:
+        current.reset(token)
+        if runner.metrics:
+            runner.metrics["elapsed_seconds"] = perf_counter() - started
+            logging.getLogger("briefready.metrics").info(
+                "Inference metrics %s", dict(runner.metrics)
+            )
+
+
 app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        value.strip().rstrip("/")
-        for value in settings.frontend_origin.split(",")
-        if value.strip() and value.strip() != "*"
-    ],
+    allow_origins=settings.origins,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
     expose_headers=["X-Max-Request-Length"],

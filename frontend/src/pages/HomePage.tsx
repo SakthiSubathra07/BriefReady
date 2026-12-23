@@ -5,7 +5,7 @@ import AnalysisPage from "./AnalysisPage";
 import BriefPage from "./BriefPage";
 import ReviewControls from "../components/analysis/ReviewControls";
 export default function HomePage() {
-  const { project, busy, error, draft, showBrief, preview, reply } =
+  const { project, busy, error, draft, showBrief, preview, reply, previous } =
     useProject();
   useEffect(() => {
     if (project) {
@@ -75,6 +75,21 @@ export default function HomePage() {
               </button>
             </div>
             <small>Refreshing clears reviews and draft edits.</small>
+            {previous && !showBrief && (
+              <details>
+                <summary>
+                  Previous review (revision {previous.project.revision})
+                </summary>
+                <ul>
+                  {previous.project.requirements.map((r) => (
+                    <li key={r.id}>
+                      {r.title} - {r.value} ({r.reviewStatus})
+                    </li>
+                  ))}
+                </ul>
+                {previous.draft && <pre>{previous.draft.brief}</pre>}
+              </details>
+            )}
             {busy && <p role="status">{busy}</p>}
             {error && <p role="alert">{error}</p>}
           </div>

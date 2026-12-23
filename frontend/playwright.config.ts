@@ -9,11 +9,13 @@ export default defineConfig({
       command:
         (process.platform === "win32"
           ? ".venv\\Scripts\\python.exe"
-          : ".venv/bin/python") +
-        " -m uvicorn app.main:app" +
-        (preview ? " --reload --reload-dir app" : ""),
+          : ".venv/bin/python") + " -m uvicorn app.main:app",
       cwd: "../backend",
-      env: { LLM_MODE: "demo", FRONTEND_ORIGIN: "http://localhost:5173" },
+      env: {
+        APP_ENV: "development",
+        LLM_MODE: "demo",
+        FRONTEND_ORIGIN: "http://localhost:5173",
+      },
       url: "http://127.0.0.1:8000/api/health",
     },
     {

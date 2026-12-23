@@ -92,7 +92,7 @@ export default function AnalysisPage({ project: p }: { project: Project }) {
             <p>
               {p.requirements.length
                 ? "No requirements in this view."
-                : "No requirements found. Reset and try a more specific request."}
+                : "No requirements yet. Add a requirement above or reset to try another request."}
             </p>
           )}
           {visible.map((item) => (

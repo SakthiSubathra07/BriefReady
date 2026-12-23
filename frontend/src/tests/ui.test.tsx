@@ -38,7 +38,12 @@ it("submits once and shows progress, result and escaped quote", async () => {
   });
   finish(
     Response.json({
+      warnings: [],
       project: {
+        projectId: "test",
+        revision: 0,
+        changeLog: [],
+        pendingUpdates: [],
         projectType: "Design",
         warnings: [],
         sources: [{ id: "S1", type: "request", text: "Need a logo" }],
@@ -48,8 +53,21 @@ it("submits once and shows progress, result and escaped quote", async () => {
             id: "R01",
             title: "Logo",
             reason: "Explicit",
-            status: "confirmed",
-            evidence: [{ quote: "<b>logo</b>" }],
+            status: "unclear",
+            reviewStatus: "pending",
+            category: "design",
+            value: "logo",
+            origin: "request",
+            suggestedOptions: [],
+            evidence: [
+              {
+                sourceId: "S1",
+                start: -1,
+                end: -1,
+                verified: false,
+                quote: "<b>logo</b>",
+              },
+            ],
           },
         ],
       },

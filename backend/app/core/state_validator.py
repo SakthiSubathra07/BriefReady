@@ -1,4 +1,5 @@
 from app.config import settings
+from app.core.claim_guard import ambiguous_answer, suspicious
 from app.core.verifier import instruction_overlap, verify_evidence
 from app.schemas.project import Project
 
@@ -18,7 +19,7 @@ def validate_state(project: Project) -> Project:
 
 
 def snapshot(project: Project) -> Project:
-    from app.services.llm_client import Failure
+    from app.services.inference import Failure
 
     if (
         not project.sources
@@ -73,7 +74,8 @@ def snapshot(project: Project) -> Project:
         if r.status != "confirmed":
             continue
         if any(
-            instruction_overlap(sources[e.sourceId], e)
+            suspicious(r, sources[e.sourceId], e)
+            or instruction_overlap(sources[e.sourceId], e)
             or any(
                 e.sourceId == c.sourceId and c.start < e.end and c.end > e.start
                 for c in conflicts
@@ -89,7 +91,7 @@ def snapshot(project: Project) -> Project:
 
 def validate_batch(project, body):
     from app.agents.reply_matcher import incomplete, lines
-    from app.services.llm_client import Failure
+    from app.services.inference import Failure
 
     def invalid(message):
         raise Failure(422, "invalid_proposal", message)
@@ -149,6 +151,12 @@ def validate_batch(project, body):
             for k, _, raw in lines(project, source.text)
         ):
             invalid("Answer belongs to another question.")
-        if u.proposedStatus == "confirmed" and incomplete(r, e.quote):
+        if r.status == "confirmed" and u.proposedStatus != "confirmed":
+            invalid("An uncertain answer cannot replace a confirmed requirement.")
+        if u.proposedStatus == "confirmed" and (
+            incomplete(r, e.quote)
+            or ambiguous_answer(q, e.quote)
+            or suspicious(r.model_copy(update={"value": e.quote}), source, e)
+        ):
             invalid("Ambiguous evidence cannot confirm a decision.")
         u.evidence = [e]
