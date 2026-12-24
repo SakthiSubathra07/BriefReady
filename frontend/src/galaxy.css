@@ -1,0 +1,29 @@
+.stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+main.entry, main.opening { background: transparent; }
+.opening .cinema, .papers { width: 100vw; height: 72vh; }
+.papers { display: block; }
+.glowLogo { display: grid; place-content: center; height: 100%; transform: scale(2.6); filter: drop-shadow(0 0 14px #a5ecff); animation: glow 1s both; }
+@keyframes glow { from { opacity: 0; transform: scale(1.6); } }
+@media (min-width: 1100px) { nav, main:has(.analysis), main:has(.draft) { width: min(1440px, 94%); } }
+/* Icy fluorescent highlights */
+mark, ::selection { background: #a5ecff; color: #05090b; box-shadow: 0 0 14px #a5ecff; }
+:root[data-theme="night"] h1, :root[data-theme="night"] h2 { text-shadow: 0 0 18px #a5ecff99; }
+.primary { box-shadow: 0 0 24px #a5ecff80; }
+/* Let the galaxy show through headers and panels */
+header, form, article, aside, details, .reviewForm, .draft section, .workspaceBar {
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(3px);
+}
+.identity, .access { background: transparent !important; }
+.snow { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+main { padding-bottom: max(90px, env(safe-area-inset-bottom)); }
+/* Smooth motion */
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease; }
+  button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 22px #a5ecff66; }
+  button:not(:disabled):active { transform: scale(0.97); }
+  form, article, aside, details, .draft section, .reviewForm, .access > * { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  article:nth-child(2) { animation-delay: 0.08s; }
+  article:nth-child(3) { animation-delay: 0.16s; }
+}
+@keyframes rise { from { opacity: 0; translate: 0 18px; } }

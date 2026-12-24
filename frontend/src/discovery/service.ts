@@ -54,6 +54,7 @@ export type Form = {
   product: string;
   styles: string[];
   questions: { id: string; label: string; options: string[]; when: string }[];
+  concepts?: Record<string, { headline: string; sections: string[] }>;
 };
 export async function api<T = unknown>(path: string, body: object): Promise<T> {
   const r = await fetch(
@@ -66,7 +67,7 @@ export async function api<T = unknown>(path: string, body: object): Promise<T> {
       credentials: "include",
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(path === "draft" ? 300000 : 30000),
       body: JSON.stringify(body),
     },
   );

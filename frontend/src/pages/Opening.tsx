@@ -1,15 +1,15 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
+import PaperGalaxy from "./PaperGalaxy";
+import Logo from "../components/layout/Logo";
 import { ArrowRight, ChevronsRight } from "lucide-react";
 export default function Opening({ next }: { next: () => void }) {
   const [done, finish] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const clip = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const stop = () => finish(true);
     media.addEventListener("change", stop);
-    clip.current?.play().catch(stop);
     return () => media.removeEventListener("change", stop);
   }, []);
   return (
@@ -28,22 +28,11 @@ export default function Opening({ next }: { next: () => void }) {
       )}
       <div className="cinema">
         {done ? (
-          <img
-            src="/panther-studio.png"
-            alt="BriefReady — Turn information into understanding."
-          />
+          <div className="glowLogo">
+            <Logo />
+          </div>
         ) : (
-          <video
-            ref={clip}
-            preload="auto"
-            autoPlay
-            muted
-            playsInline
-            onEnded={() => finish(true)}
-            onError={() => finish(true)}
-            src="/panther-studio.mp4"
-            aria-label="BriefReady introduction"
-          />
+          <PaperGalaxy onEnd={() => finish(true)} />
         )}
       </div>
       <div className="cta">

@@ -1,3 +1,4 @@
+import QuestionEditor, { type Pack } from "./QuestionEditor";
 import { health } from "../services/api";
 import { useState } from "react";
 import { Workspace } from "../workspace";
@@ -33,6 +34,7 @@ export default function Hub({ initial }: { initial: Account }) {
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [link, share] = useState(""),
+    [pack, setPack] = useState<Pack>(),
     [preview, show] = useState<Form>(),
     [search, filter] = useState("");
   const [business, edit] = useState(""),
@@ -443,6 +445,10 @@ export default function Hub({ initial }: { initial: Account }) {
                   )
                     return;
                   void run(action, {
+                    ...(pack?.pid === current.id && {
+                      questions: pack.questions.filter((q) => q.label.trim().length > 2),
+                      concepts: pack.concepts,
+                    }),
                     industry: v.get("industry"),
                     intro: v.get("intro"),
                     hours: Number(v.get("hours")),
@@ -486,6 +492,11 @@ export default function Hub({ initial }: { initial: Account }) {
                   <input name="strict" type="checkbox" />
                   Manual handoff only · no response upload
                 </label>
+                <QuestionEditor
+                  pid={current.id}
+                  pack={pack?.pid === current.id ? pack : undefined}
+                  change={setPack}
+                />
                 <div className="actions">
                   <button value="preview" disabled={busy}>
                     Preview questions and designs

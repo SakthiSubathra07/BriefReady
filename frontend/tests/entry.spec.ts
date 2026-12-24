@@ -2,27 +2,13 @@ import { readFileSync } from "node:fs";
 const code = () =>
   readFileSync("../backend/.local/e2e/latest-code.txt", "utf8");
 import { test, expect } from "@playwright/test";
-test("panther plays once then signup and workspace lead to the client request", async ({
+test("paper intro plays then signup and workspace lead to the client request", async ({
   page,
 }) => {
   await page.goto("/");
-  const video = page.locator("video");
-  await expect(video).toBeVisible();
-  expect(
-    await video.evaluate(
-      (v: HTMLVideoElement) =>
-        v.muted && v.playsInline && !v.loop && v.playbackRate === 1,
-    ),
-  ).toBe(true);
-  await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
-    .toBeGreaterThan(0);
-  expect(
-    await video.evaluate((v: HTMLVideoElement) => [
-      v.videoWidth,
-      v.videoHeight,
-    ]),
-  ).toEqual([1920, 1080]);
+  await expect(
+    page.getByRole("img", { name: "BriefReady introduction" }),
+  ).toBeVisible();
   await page.getByText("Create Project Brief").click();
   await page.getByText("Create an account").click();
   await page.getByLabel("Full name").fill("Alex");

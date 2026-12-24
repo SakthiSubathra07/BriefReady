@@ -39,8 +39,8 @@ export function Concepts({
                 aria-label={"Enlarge " + style}
                 aria-pressed={large === style}
               >
-                <span>{form.client}　 ·　 {first}　 {second}</span>
-                <strong>{form.product}</strong>
+                <span>{form.client}　 ·　 {form.concepts?.[style]?.sections.join("　 ") ?? `${first}　 ${second}`}</span>
+                <strong>{form.concepts?.[style]?.headline ?? form.product}</strong>
                 <div className="motif">
                   <i /><i><Icon aria-hidden="true"/></i><i />
                 </div>

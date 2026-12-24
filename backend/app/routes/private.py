@@ -31,6 +31,7 @@ from app.database import (
     sessions,
 )
 from app.discovery import classify, follow_up, profiles, questionnaire, styles
+from app.personalize import draft
 from app.services.inference import Failure
 
 
@@ -279,6 +280,13 @@ def auth(b: Auth, req: Request, res: Response):
         return {"authenticated": True}
 
 
+class Edited(Input):
+    id: str = Field(min_length=1, max_length=40)
+    label: str = Field(min_length=3, max_length=200)
+    options: list[str] = Field(default_factory=list, max_length=6)
+    when: str = Field("", max_length=40)
+
+
 class Action(Input):
     action: Literal[
         "load",
@@ -313,6 +321,8 @@ class Action(Input):
     designs: bool = False
     password: str = ""
     strict: bool = False
+    questions: list[Edited] | None = Field(None, min_length=1, max_length=20)
+    concepts: dict[str, dict] | None = Field(None, max_length=3)
 
 
 def owned(db, u, id):
@@ -467,6 +477,16 @@ def workspace(b: Action, req: Request, res: Response):
                     [read(m.body) for m in sorted(history, key=lambda m: m.created)],
                     b.extra,
                 )
+                if b.questions:
+                    edited = [q.model_dump() for q in b.questions]
+                    ids = {q["id"] for q in edited}
+                    if len(ids) != len(edited):
+                        fail("Question ids must be unique.", 400)
+                    for q in edited:
+                        if "gate" not in ids:
+                            q["when"] = ""
+                    extras = [q for q in questions["questions"] if q["id"].startswith("custom")]
+                    questions["questions"] = edited + [q for q in extras if q["id"] not in ids]
                 form = dict(
                     **questions,
                     title=p.title,
@@ -476,6 +496,7 @@ def workspace(b: Action, req: Request, res: Response):
                     days=0 if b.strict else u.days,
                     designs=u.designs and not b.strict,
                     strict=b.strict,
+                    concepts=b.concepts or {},
                 )
                 if b.action == "preview":
                     return form
@@ -642,3 +663,21 @@ def client(b: Client):
             update(projects).where(projects.c.id == l.project).values(updated=now())
         )
         return {"received": True}
+
+
+class Draft(Input):
+    id: str
+    industry: str = ""
+
+
+@router.post("/draft")
+async def draft_questions(b: Draft, req: Request):
+    with engine().begin() as db:
+        u = user(db, req)
+        p = owned(db, u, b.id)
+        industry, text = b.industry or p.industry, read(p.request)
+        owner = u.id
+    if industry not in profiles:
+        fail()
+    throttle("draft:" + owner, 10)
+    return await draft(industry, text)
