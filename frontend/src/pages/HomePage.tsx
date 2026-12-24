@@ -1,3 +1,6 @@
+import BriefIllustration from "../components/layout/BriefIllustration";
+import { InfoDialog } from "../components/common/Controls";
+import { ShieldCheck } from "lucide-react";
 import { useEffect } from "react";
 import RequestInput from "../components/request/RequestInput";
 import { useProject, submit, reset } from "../store/projectStore";
@@ -20,11 +23,18 @@ export default function HomePage() {
       {!project ? (
         <>
           <div className="intro">
-            <div className="eyebrow">Request analyzer</div>
-            <h1>What does the client need?</h1>
-            <p>
-              Check the evidence, spot gaps and clarify conflicting requests.
-            </p>
+            <div>
+              <h1>
+                Turn information
+                <br />
+                into <em>understanding.</em>
+              </h1>
+              <p>
+                Find requirements, check the evidence and turn a client’s
+                request into a clear project brief.
+              </p>
+            </div>
+            <BriefIllustration />
           </div>
           <RequestInput />
         </>
@@ -103,7 +113,30 @@ export default function HomePage() {
           )}
         </>
       )}
-      <footer>Refreshing clears your request and results.</footer>
+      <footer>
+        Refreshing clears unsaved changes.
+        <InfoDialog
+          title="How your text is used"
+          trigger={
+            <>
+              <ShieldCheck />
+              Data privacy
+            </>
+          }
+        >
+          <p>
+            Remove personal details and confidential information before you
+            start. The API receives your request and project history when you
+            analyze or review a project.
+          </p>
+          <p>
+            Live analysis may send text to external AI services. Demo mode uses
+            the sample without a model call. Browser storage keeps the theme and
+            demo workspace name. Account projects and saved conversations
+            remain on the server according to your workspace settings.
+          </p>
+        </InfoDialog>
+      </footer>
     </>
   );
 }

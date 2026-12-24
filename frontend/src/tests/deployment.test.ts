@@ -44,3 +44,36 @@ it("distinguishes a permanent response mismatch from a timeout", async () => {
   expect(error.code).toBe("timeout");
   expect(error.message).not.toContain("private");
 });
+
+it("uses the configured request limit and rejects invalid limits", async () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  for (const value of ["1250", "-1", "Infinity", "1.5"]) {
+    request.mockResolvedValueOnce(
+      Response.json(
+        { mode: "demo", status: "ok" },
+        { headers: { "X-Max-Request-Length": value } },
+      ),
+    );
+    if (value === "1250") expect((await health()).limit).toBe(1250);
+    else
+      await expect(health()).rejects.toMatchObject({
+        code: "invalid_response",
+      });
+  }
+});
+it("recognizes a timeout while reading the response body", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => {
+        throw new DOMException("late", "TimeoutError");
+      },
+    }),
+  );
+  await expect(health()).rejects.toMatchObject({
+    code: "timeout",
+    retryable: true,
+  });
+});

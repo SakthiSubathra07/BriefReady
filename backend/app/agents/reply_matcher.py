@@ -87,6 +87,7 @@ async def match_reply(project, text):
         return result
     context = {
         "projectType": project.projectType,
+        "originalRequest": project.sources[0].text,
         "questions": [
             {
                 "id": q.id,
@@ -97,7 +98,14 @@ async def match_reply(project, text):
             for q in project.questions
         ],
         "requirements": [
-            {"id": r.id, "title": r.title, "value": r.value, "status": r.status}
+            {
+                "id": r.id,
+                "title": r.title,
+                "value": r.value,
+                "status": r.status,
+                "reviewStatus": r.reviewStatus,
+                "quotes": [e.quote for e in r.evidence if e.verified],
+            }
             for r in project.requirements
             if r.reviewStatus != "rejected"
         ],

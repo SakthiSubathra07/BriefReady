@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./workspace";
 for (const width of [390, 1280])
   test("sample at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });

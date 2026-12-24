@@ -18,3 +18,7 @@ __pycache__/
 *.log
 test-results/
 playwright-report/
+!backend/.env.example
+*.sqlite*
+*.db
+*.db-*

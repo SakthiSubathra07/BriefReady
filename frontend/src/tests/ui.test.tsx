@@ -14,7 +14,7 @@ async function setup() {
     .mockResolvedValueOnce(Response.json({ mode: "live", status: "ok" }));
   vi.stubGlobal("fetch", fetchMock);
   render(<App />);
-  await screen.findByText("Local model");
+  await screen.findByText("Live mode");
   fireEvent.change(screen.getByLabelText("Client request"), {
     target: { value: "Need a logo" },
   });

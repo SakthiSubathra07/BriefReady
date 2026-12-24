@@ -23,7 +23,7 @@ export const useProject = create<{
   draft?: Draft;
   preview?: Draft;
   showBrief?: boolean;
-  reply?: ReplyResult;
+  reply?: ReplyResult & { matchedQuestions?: Project["questions"] };
   replyText?: string;
 }>(() => ({ text: "", choices: {}, labels: {} }));
 const set = useProject.setState;
@@ -101,7 +101,20 @@ function makeDraft(result: BriefResult, revision: number): Draft {
 
 export async function processReply() {
   const { project, replyText, busy, draft } = useProject.getState();
-  if (!project || !replyText || busy || useProject.getState().reply) return;
+  if (!project || !replyText?.trim() || busy || useProject.getState().reply)
+    return;
+  // A kept draft may number its questions differently from the current revision.
+  if (
+    draft &&
+    draft.revision !== project.revision &&
+    /^[ \t]*\d{1,3}[.):][ \t]+(?![ \t]*\[?Q\d+\b)/im.test(replyText)
+  ) {
+    set({
+      error:
+        "This draft may have a different question order. Use question IDs such as Q02: instead of list numbers, or regenerate the draft first.",
+    });
+    return;
+  }
   set({ busy: "Matching answers and verifying quotes…", error: undefined });
   try {
     const questions = project.questions.map((q) => ({
@@ -115,8 +128,14 @@ export async function processReply() {
     if (
       useProject.getState().project === project &&
       useProject.getState().replyText === replyText
-    )
-      set({ reply });
+    ) {
+      const matched = new Set(reply.proposals.map((u) => u.questionId));
+      // Unrelated draft edits must stay local to the editor.
+      const matchedQuestions = questions.map((q, i) =>
+        matched.has(q.id) ? q : project.questions[i],
+      );
+      set({ reply: { ...reply, matchedQuestions } });
+    }
   } catch (e) {
     set({ error: e instanceof Error ? e.message : "Could not match reply." });
   } finally {
@@ -131,6 +150,8 @@ export async function applyReply(approvedIds: string[]) {
     const result = await api.applyUpdates(
       {
         ...project,
+        // FastAPI revalidates each proposal against the wording used to match it.
+        questions: reply.matchedQuestions ?? project.questions,
         sources: [...project.sources, reply.source],
         pendingUpdates: reply.proposals,
       },
@@ -147,7 +168,9 @@ export async function applyReply(approvedIds: string[]) {
     for (const u of reply.proposals)
       if (approvedIds.includes(u.id)) delete remaining[u.requirementId];
     set({
-      project: result.project,
+      project: approvedIds.length
+        ? result.project
+        : { ...result.project, questions: project.questions },
       previous: { project, draft },
       choices: remaining,
       reply: undefined,

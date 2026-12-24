@@ -32,3 +32,9 @@ opentelemetry-api==1.46.2
 truststore==0.10.5
 Jinja2==3.1.6
 MarkupSafe==3.0.4
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
+pwdlib[argon2]==0.4.2
+email-validator==2.4.0
+cryptography==51.0.1

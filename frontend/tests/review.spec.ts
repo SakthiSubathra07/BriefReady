@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./workspace";
 import { readFileSync } from "node:fs";
 test("review, edit, copy, compare and reset", async ({ page }) => {
   const fixture = process.env.BAKERY_RESPONSE;
@@ -22,7 +22,7 @@ test("review, edit, copy, compare and reset", async ({ page }) => {
       route.fulfill({ json: result }),
     );
     await page.goto("/");
-    await page.getByText("Local model").waitFor();
+    await page.getByText("Live mode").waitFor();
     await page
       .getByLabel("Client request")
       .fill(result.project.sources[0].text);

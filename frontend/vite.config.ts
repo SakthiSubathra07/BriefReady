@@ -14,7 +14,12 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     plugins: [react(), tailwindcss()],
-    server: { strictPort: true, proxy: { "/api": "http://127.0.0.1:8000" } },
+    server: {
+      strictPort: true,
+      proxy: {
+        "/api": process.env.BRIEFREADY_TEST_API || "http://127.0.0.1:8000",
+      },
+    },
     preview: { proxy: {} },
   };
 });

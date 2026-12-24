@@ -33,6 +33,7 @@ async function call<T>(
   timeout = 8000,
 ) {
   let response: Response;
+  let data: unknown;
   try {
     response = await fetch(
       (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "") + path,
@@ -50,6 +51,10 @@ async function call<T>(
           : {}),
       },
     );
+    data = await response.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    });
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError")
       throw new ApiError(
@@ -65,7 +70,7 @@ async function call<T>(
       true,
     );
   }
-  const data = await response.json().catch(() => null);
+
   if (response.ok && !data)
     throw new ApiError(
       "The API did not return JSON. It may be starting up. Check the API address if this persists.",
@@ -94,10 +99,14 @@ async function call<T>(
 }
 export async function health() {
   const { data, headers } = await call<Health>("/health", undefined, 20000);
-  return {
-    ...data,
-    limit: Number(headers.get("X-Max-Request-Length")) || 5000,
-  };
+  const limit = Number(headers.get("X-Max-Request-Length") ?? 5000);
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new ApiError(
+      "Invalid request limit from the API. Reconnect to try again.",
+      "invalid_response",
+      true,
+    );
+  return { ...data, limit };
 }
 export async function sample() {
   return (await call<Request>("/sample")).data.client_request;
