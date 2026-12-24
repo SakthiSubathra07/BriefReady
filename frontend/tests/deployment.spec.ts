@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./workspace";
 
 test("root reload restores the app with a clean tab workspace", async ({
   page,

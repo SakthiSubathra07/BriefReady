@@ -1,3 +1,4 @@
+import { Button, TextArea } from "../common/Controls";
 import { ArrowRight, FileText, FlaskConical, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useProject } from "../../store/projectStore";
@@ -54,6 +55,7 @@ export default function RequestInput() {
   return (
     <>
       <form
+        className="request"
         onSubmit={(e) => {
           e.preventDefault();
           if (server && text.trim() && !tooLong)
@@ -70,31 +72,38 @@ export default function RequestInput() {
             );
         }}
       >
-        <div className="row">
-          <label htmlFor="request">
-            <FileText />
-            Client request
-          </label>
-          <button
-            type="button"
-            disabled={!server || !!busy}
-            onClick={() =>
-              run("Loading sample…", async () => {
-                const value = await api.sample();
-                if (
-                  !text ||
-                  text === value ||
-                  window.confirm("Replace your request with the sample?")
-                )
-                  edit(value);
-              })
-            }
-          >
-            <FlaskConical />
-            Load sample
-          </button>
-        </div>
-        <textarea
+        <TextArea
+          label={
+            <>
+              <FileText />
+              Client request
+            </>
+          }
+          error={
+            tooLong
+              ? "Shorten the request to fit the character limit."
+              : undefined
+          }
+          action={
+            <Button
+              type="button"
+              disabled={!server || !!busy}
+              onClick={() =>
+                run("Loading sample…", async () => {
+                  const value = await api.sample();
+                  if (
+                    !text ||
+                    text === value ||
+                    window.confirm("Replace your request with the sample?")
+                  )
+                    edit(value);
+                })
+              }
+            >
+              <FlaskConical />
+              Load sample
+            </Button>
+          }
           id="request"
           value={text}
           disabled={!!busy && !!server}
@@ -107,8 +116,9 @@ export default function RequestInput() {
             {count.toLocaleString("en-US")}{" "}
             {server && "/ " + server.limit.toLocaleString("en-US")} characters
           </small>
-          <button
-            className="primary"
+          <Button
+            type="submit"
+            variant="primary"
             aria-label={busy || "Analyze request"}
             disabled={!server || !!busy || !text.trim() || tooLong}
           >
@@ -119,7 +129,7 @@ export default function RequestInput() {
                 Analyze request <ArrowRight />
               </>
             )}
-          </button>
+          </Button>
         </div>
         <div id="notice">
           <Info />
@@ -131,7 +141,7 @@ export default function RequestInput() {
         </div>
       </form>
       {server && !busy && text.trim() && !tooLong && (
-        <button
+        <Button
           onClick={() =>
             set({
               error: undefined,
@@ -152,11 +162,9 @@ export default function RequestInput() {
           }
         >
           Continue manually
-        </button>
+        </Button>
       )}
-      {tooLong && (
-        <ErrorState message="Shorten the request to fit the character limit." />
-      )}
+
       {!server && retryable && attempts < 3 && (
         <p role="status">
           The service may be starting. Retrying automatically. You can keep

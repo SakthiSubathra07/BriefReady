@@ -1,4 +1,11 @@
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import Entry from "./pages/Entry";
 import "./index.css";
-createRoot(document.getElementById("root")!).render(<App />);
+import { initializeTheme } from "./components/layout/Navbar";
+import Portal from "./discovery/Portal";
+import "./discovery/hub.css";
+initializeTheme();
+const token = new URLSearchParams(location.hash.slice(1)).get("invite");
+createRoot(document.getElementById("root")!).render(
+  token ? <Portal token={token} /> : <Entry />,
+);

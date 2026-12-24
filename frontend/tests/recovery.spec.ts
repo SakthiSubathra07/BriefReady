@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./workspace";
 
 test("extraction outage preserves source and supports manual review and draft", async ({
   page,

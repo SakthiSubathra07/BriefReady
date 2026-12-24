@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./workspace";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 let cases: Record<string, { text: string; json: unknown; status: number }>;

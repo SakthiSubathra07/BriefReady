@@ -1,6 +1,6 @@
 # BriefReady 2.0 product upgrade plan
 
-**Decision requested · Architecture and planning only · 23 December 2026**
+**Historical planning baseline.** The local implementation now includes private workspaces and verified client invitations. See [current setup and limits](README.md#freelancer-and-client-workflow).
 
 Build a private freelancer workspace and a verified client questionnaire around the current review engine. First prove that a real recipient can answer a small set of questions, the right freelancer can review them, and both can understand what will be saved. Add business intelligence and visual ranking only after this workflow is safe.
 
@@ -8,20 +8,35 @@ Build a private freelancer workspace and a verified client questionnaire around 
 
 ## 1. Existing codebase audit
 
-Reviewed [BriefReady.md](BriefReady.md), [the original master prompt](docs/master-prompt.md), [architecture and verification notes](docs/architecture.md), [the reliability audit](BRIEFREADY_ARCHITECTURE_UPGRADE.md), [the multi-model plan](MULTI_MODEL_ARCHITECTURE_PLAN.md), [the cloud guide](CLOUD_DEPLOYMENT_GUIDE.md), implementation, configuration and tests. The baseline is commit `66368cc` **plus** the uncommitted reliability and cloud changes. Checking out that commit alone would omit working features.
+Reviewed [BriefReady.md](BriefReady.md), [the original master prompt](docs/master-prompt.md), [architecture and verification notes](docs/architecture.md), [the reliability audit](BRIEFREADY_ARCHITECTURE_UPGRADE.md), [the multi-model plan](MULTI_MODEL_ARCHITECTURE_PLAN.md), [the cloud guide](CLOUD_DEPLOYMENT_GUIDE.md), implementation, configuration and tests. The audited baseline is `04ccd37` on `briefready/cloud-inference` plus local frontend changes. See [cloud configuration](CLOUD_SETUP.md) and [the frontend status report](FRONTEND_IMPLEMENTATION_STATUS.md). The earlier frontend milestone delivered styling and controls. Product M1 below means private accounts and data isolation, which are still pending.
 
 | Verified in the repository | What to reuse | What is missing |
 |---|---|---|
+| `frontend/src/pages/Entry.tsx`, `workspace.ts`, `components/layout/Navbar.tsx` | Panther introduction, demo registration, login, workspace naming and logout | The browser remembers a name. It never verifies credentials or grants server permissions. A saved name must never unlock private data. |
 | `frontend/src/pages/HomePage.tsx`, `AnalysisPage.tsx`, `BriefPage.tsx` and `store/projectStore.ts` | One tab workspace, previous review, manual entry, evidence, draft comparison, checklist, reply review and copy | Account routes, multi-project dashboard, client-only screens and saved versions |
 | `services/api.ts` and `contracts.ts` | Runtime response checks, typed errors and stale-state protection | Fetch explicitly omits credentials. The private API needs a separate session-aware client. |
 | `backend/app/main.py`, `routes/` and `schemas/` | Seven public routes, strict Section 9 models, size limits and configured origins | No identity, ownership checks, tenant database or background deletion. Today the browser submits the entire project. |
 | `agents/`, `core/orchestrator.py`, `core/verifier.py`, `core/claim_guard.py` and `core/state_validator.py` | Extraction, targeted repair, exact source offsets, ambiguity checks, gap analysis, reply proposals and revision checks | A valid snapshot proves internal consistency, never who owns a project. Context checks remain heuristic. |
 | `checklists/general.json`, `website.json` and `agents/gap_analyst.py` | Existing questions on objectives, deliverables, cost, timing, revision and acceptance, plus website decisions | No business-specific decision graph, round history, classifier or visual retrieval |
 | `core/brief_builder.py` and `templates/project_brief.jinja2` | Deterministic technical draft, manual notes, outstanding decisions and deliverables | Separate business and design outputs, independent versioned editing and privacy controls |
-| `services/inference.py`, `sequential.py`, `hosted.py`, `llm_client.py` | Typed tasks, bounded sequential recovery, local development and optional authorized HTTPS transport | No real hosted model qualified. A failed request cannot recover unsent work after a process crash. |
+| `services/inference.py`, `sequential.py`, `hosted.py`, `cloud.py`, `llm_client.py` | Typed tasks, bounded sequential recovery, Groq and Cloudflare adapters, optional hosted transport and local development | Live failover was not verified in this audit. A failed request cannot recover unsent work after a process crash. |
 | `render.yaml`, `frontend/vercel.json`, dependency manifests and test suites | Distinct frontend/API builds, demo mode, mobile and outage checks | No SQLAlchemy, Alembic, PostgreSQL driver, identity service or verified email delivery configured |
 
-**Test evidence.** The preceding deployment run recorded 125 Python, 24 frontend unit and 16 Chrome tests passing. Eight browser cases were also repeated against a separate-origin build. This planning review used that baseline. No 2.0 features have been tested. Existing tests for approvals, status transitions, fabricated quotes, cold starts, reconnects, isolation of model failures and credential handling remain regression requirements.
+**Test evidence.** The integration report records 151 Python, 26 frontend unit and 19 browser tests passing before the latest entry flow. The subsequent opening and foundation checks covered demo access, not real identity. No new tests were run in this planning update. Keep the approval, outage, evidence, mobile and inference regression suites. The private platform needs the new tests in section 19.
+
+### Where the requested features stand
+
+| What the freelancer wants | Available today | Where it belongs in the proposed app |
+|---|---|---|
+| Return to a private account | A local demo that accepts test credentials | M1 · Sign in → Create Workspace → My Projects |
+| Reopen a client project | One temporary project that clears on refresh | M2 · My Projects → Client → Project |
+| Send each client a private link | Copy questions and share them manually | M3 · Project → Invite client → Verify recipient → Copy link |
+| Ask precise follow-ups | Questions about gaps in the request | M3 pilot and M5 expansion · Client questionnaire, three to five decisions per round |
+| Compare relevant sample sites | Text suggestions only | M4 manual examples, M6 ranked previews, M7 model evaluation |
+| Revisit submitted replies | Paste a reply and review changes in the current tab | M4 · Project → Conversations, ordered by submission time |
+| Control what is retained | Reset clears the current tab. No saved chat archive exists. | M2 sets the policy. M3 enforces it on submission. M4 adds conversation deletion and history controls. |
+
+The private workspace and client pages are separate. A freelancer opens an invite through the project editor. A client opens only the published questionnaire using the link and a code sent to the intended address. Never trust a workspace name, URL parameter or browser flag to identify the owner. Demo work stays outside private accounts unless the owner explicitly imports it.
 
 ## 2. Revised product requirements
 
@@ -39,12 +54,27 @@ Reviewed [BriefReady.md](BriefReady.md), [the original master prompt](docs/maste
 
 ## 3. Freelancer journey
 
-1. Register, verify email and sign in. Create one personal workspace automatically. Show current retention choices before the first project.
+1. Register, verify email and sign in. Choose **Create Workspace** and name the first workspace. On later sign-ins open the existing workspace. Repeated clicks must never create duplicate workspaces. Show current retention choices before the first project.
 2. Create or select a client. Enter a project name and original request. Choose temporary analysis or explicitly save the request. Correct suggested business fields and leave unknowns blank.
 3. Review existing claims and conflicts. Preview the exact client-facing introduction, question order, options, reference designs and storage notice. Internal notes remain private.
 4. Select the recipient, expiry and delivery policy. Publish a version, copy the invitation and share it personally. Monitor issued, verified, in progress, submitted, expired, replaced and revoked states.
 5. Open the authorized conversation. Compare suggestions side by side with verified answers. Approve or decline each scope change. Add private notes separately. A new client response never overwrites approved work.
 6. Edit, compare, copy and optionally save the four outputs. Review what will expire. Revoke access, delete a conversation or close the account from settings.
+
+### First end-to-end example for approval
+
+A freelancer receives “I need a website for my bakery.” The first round asks four questions. Suppress any decision already answered by the original request.
+
+1. What should visitors be able to do first? Choose browse cakes, request a quote, place an order, or another goal.
+2. Who do you most want to reach? Choose individual buyers, event planners, businesses, or another audience.
+3. Do you accept custom cake orders? Choose yes, no or unsure.
+4. How do customers receive orders? Choose pickup, delivery, both, or no online orders.
+
+For a yes on custom orders, ask separately which sizes are offered, which flavours are available, whether customers can add a message, whether they can submit a reference image and how much notice is needed. For no, skip all five. For unsure, leave the decision open. If the owner already specified 48 hours of notice, ask only the other four questions. Use stable IDs when the order changes.
+
+Show three original or licensed bakery previews with distinct purposes. A gallery emphasizes custom cakes, a menu emphasizes everyday pickup, and an inquiry page emphasizes event bookings. The client can select the gallery layout and menu colours together. Do not infer a font choice or an order system. A client who rejects the gallery should not see it again unless they undo the rejection.
+
+With saved history enabled, a completed submission appears once in the chosen project conversation, even after a network retry. Reopening it on another device shows the actual questions and replies. Approval changes the brief separately. Deleting the conversation removes access to its messages and flags any affected evidence. Turning history off stops new saves and leaves earlier chats available for separate deletion. Test this journey with a second freelancer and a second client who must see none of the first project.
 
 ## 4. Client journey
 
@@ -331,7 +361,7 @@ All paths below are **future changes**. B means `backend/app/` and F means `fron
 | P0 | B `core/orchestrator.py`, `agents/reply_matcher.py`, `core/verifier.py`, `core/claim_guard.py` | B `services/submissions.py` connects explicit responses to current evidence and approval logic. `services/conversations.py` and `routes/conversations.py` implement separate role projections. |
 | P0 | B `config.py` and `main.py` | B `services/retention.py`, `routes/privacy.py`, `jobs/purge_expired.py` and `schemas/privacy.py` for policy checks, expiry, deletion and retry-safe cleanup. |
 | P0 | B `core/brief_builder.py`, `templates/project_brief.jinja2` and `routes/brief.py` | B `services/outputs.py`, `routes/outputs.py`, `templates/business_brief.jinja2` and `templates/design_brief.jinja2`. Reuse the existing checklist and technical renderer. |
-| P0 | F `App.tsx`, `pages/HomePage.tsx`, `components/layout/Navbar.tsx`, `store/projectStore.ts` | F `pages/AuthPage.tsx`, `WorkspacePage.tsx`, `ClientsPage.tsx`, `SettingsPage.tsx` and `store/sessionStore.ts` for navigation and workspace switching. |
+| P0 | F `main.tsx`, `pages/Entry.tsx`, `workspace.ts`, `App.tsx`, `pages/HomePage.tsx`, `components/layout/Navbar.tsx`, `store/projectStore.ts` | F `pages/AuthPage.tsx`, `WorkspacePage.tsx`, `ClientsPage.tsx`, `SettingsPage.tsx` and `store/sessionStore.ts` for navigation and workspace switching. |
 | P0 | F `services/api.ts`, `services/contracts.ts` and `types/project.ts` remain the temporary path | F `services/privateApi.ts`, `services/discoveryApi.ts`, `types/workspace.ts`, `types/discovery.ts` and `services/privateContracts.ts` for separate trusted response boundaries. |
 | P0 | F `pages/AnalysisPage.tsx`, `pages/BriefPage.tsx`, `components/reply/ChangeLog.tsx` | F `pages/ProjectPage.tsx`, `ConversationsPage.tsx`, `OutputsPage.tsx` and `components/workspace/RetentionControls.tsx` for review, version editing and deletion. |
 | P0 | Existing input, copy and error patterns | F `pages/DiscoverPage.tsx`, `QuestionnaireEditor.tsx`, `components/discovery/VerifyRecipient.tsx`, `QuestionRound.tsx` and `SubmissionReview.tsx` for the private client flow. |
@@ -343,7 +373,7 @@ All paths below are **future changes**. B means `backend/app/` and F means `fron
 
 ## 18. Infrastructure requirements
 
-Keep a static Vercel-compatible frontend, Render-compatible FastAPI, authorized managed PostgreSQL, approved identity and transactional email, and a scheduled cleanup command from the same Python package. Add a separately authorized inference endpoint only for live mode. Serve public licensed previews as optimized static assets. Defer private image uploads, object storage and always-on model workers.
+Keep a static Vercel-compatible frontend, Render-compatible FastAPI, authorized managed PostgreSQL, approved identity and transactional email, and a scheduled cleanup command from the same Python package. Reuse the configured inference adapters for authorized live requests. Keep provider credentials on the server. Serve public licensed previews as optimized static assets. Defer private image uploads, object storage and always-on model workers.
 
 | Resource | Planning estimate or constraint | Verification |
 |---|---|---|

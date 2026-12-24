@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.core.request_limits import RequestLimits, error
-from app.routes import brief, reply, review
+from app.routes import brief, private, reply, review
 from app.routes.analyze import router
 from app.schemas.project import ErrorResponse
 from app.services.hosted import configured_adapters
@@ -52,10 +52,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_credentials=True,
+    allow_headers=["Content-Type", "X-BriefReady"],
     expose_headers=["X-Max-Request-Length"],
 )
 app.include_router(router)
+app.include_router(private.router)
 app.include_router(review.router)
 app.include_router(brief.router)
 app.include_router(reply.router)
